@@ -25,6 +25,7 @@ packages = ["fedids"]
 
 [tool.flwr.app]
 publisher = "ktu-bgt"
+fab-include = ["fedids/**/*.py", "config/*.yaml"]
 
 [tool.flwr.app.components]
 serverapp = "fedids.fl.server_app:app"
