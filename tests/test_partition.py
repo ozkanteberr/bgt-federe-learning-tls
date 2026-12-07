@@ -45,4 +45,5 @@ def test_write_partitions_saves_client_files_and_table_rows(synthetic_package, t
     saved = np.load(client_file(tmp_path / "processed", 42, "noniid", 4))
     assert saved["X"].shape == (20, 3)
     assert int(saved["y"].sum()) == 4
+    assert int(saved["positive_class"]) == 1
     assert {r["normal_ratio"] for r in rows if r["scheme"] == "noniid"} == {0.2, 0.4, 0.6, 0.8}
