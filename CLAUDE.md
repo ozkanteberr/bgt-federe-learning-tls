@@ -24,20 +24,20 @@ KTÜ Bilgisayar Güvenliği dönem ödevi: CICIoT2023 üzerinde federe MLP sald�
 ## Deney matrisi
 E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID TLS + zehirleme (3 oran) · E6 E5 + savunma. E3–E6'da TLS + SuperNode auth açık.
 
-## Flower 1.26.1 — kaynak koddan doğrulanmış bilgiler
+## Flower 1.44.0 — kaynak koddan doğrulanmış bilgiler (hocanın istediği sürüm; 1.26.1 notları 1.44.0 ile yeniden kontrol edildi)
 - Importlar: `from flwr.app import ArrayRecord, ConfigRecord, Context, Message, MetricRecord, RecordDict`, `from flwr.clientapp import ClientApp`, `from flwr.serverapp import Grid, ServerApp`, `from flwr.serverapp.strategy import FedAvg, FedMedian, FedTrimmedAvg`.
 - ClientApp: `@app.train()` / `@app.evaluate()` → `def f(msg: Message, context: Context)`; ağırlıklar `msg.content["arrays"].to_torch_state_dict()`; dönüş `Message(content=RecordDict({"arrays": ArrayRecord(sd), "metrics": MetricRecord({... "num-examples": n})}), reply_to=msg)`.
 - ServerApp: `@app.main()` → `def main(grid: Grid, context: Context)`; `strategy.start(grid=, initial_arrays=, num_rounds=, train_config=, evaluate_fn=)`; `evaluate_fn(server_round: int, arrays: ArrayRecord) -> MetricRecord | None` (tur 0 = başlangıç).
 - `FedAvg(fraction_train=1.0, fraction_evaluate=..., min_train_nodes=, min_evaluate_nodes=, min_available_nodes=, weighted_by_key="num-examples")`. `fraction_evaluate=0.0` → istemci tarafı değerlendirme atlanır (merkezi değerlendirme kullanacağız).
 - Özel strateji: `FedAvg` alt sınıfı, `aggregate_train(self, server_round, replies)` ve `configure_train(self, server_round, arrays, config, grid)` override edilebilir (norm clipping için global ağırlığı `configure_train`'de sakla).
-- `Result`: `arrays`, `train_metrics_clientapp`, `evaluate_metrics_serverapp`.
+- `Result`: `arrays`, `train_metrics_clientapp`, `evaluate_metrics_clientapp`, `evaluate_metrics_serverapp`. `start()` ayrıca `timeout`, `evaluate_config`, `should_stop` alır.
 - Portlar: Fleet 9092 (SuperNode→SuperLink), Control 9093 (flwr CLI), ServerAppIo 9091.
 - SuperLink: `flower-superlink --ssl-ca-certfile ca.crt --ssl-certfile server.pem --ssl-keyfile server.key --enable-supernode-auth --database <db>` (auth yalnızca TLS ile çalışır; şifresiz: `--insecure`).
 - SuperNode: `flower-supernode --root-certificates ca.crt --auth-supernode-private-key <key> --superlink superlink:9092 --node-config 'partition-id=1 data-dir="/app/data/processed"'`.
 - Düğüm anahtarı: EC SECP384R1; özel anahtar OpenSSH PEM, açık anahtar OpenSSH formatı (`examples/flower-authentication/generate_creds.py` ile aynı).
 - CLI: `flwr supernode register <pub> <conn>`, `flwr supernode list <conn>`, `flwr supernode unregister <node-id> <conn>` (kalıcı). `flwr run . <conn> --run-config <toml> --stream`.
 - CLI bağlantı dosyası: `$FLWR_HOME/config.toml` → `[superlink] default="..."`, `[superlink.<ad>] address="superlink:9093"`, `root-certificates="..."` veya `insecure=true`.
-- FAB paketleme `.gitignore`'a uyar; bağımlılıklar SuperLink/SuperNode ortamında önceden kurulu olmalı.
+- FAB paketleme `.gitignore`'a uyar; bağımlılıklar SuperLink/SuperNode ortamında önceden kurulu olmalı (1.44: `--allow-runtime-dependency-installation` ile `uv sync` mümkün ama kullanmıyoruz). SuperNode `--auth-supernode-public-key` deprecated; yalnızca özel anahtar verilir.
 - Sunucu sertifikası SAN: `superlink`, `localhost`, `127.0.0.1`.
 
 ## Mimari kararlar
@@ -58,5 +58,6 @@ E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID
 - [ ] Görev 4: Flower ClientApp/ServerApp, merkezi değerlendirme, FedMedian + norm clipping
 - [ ] Görev 5: sertifika/rogue CA/düğüm anahtarı üretimi, Dockerfile, compose (TLS+auth / insecure), yakalama
 - [ ] Görev 6: deney yürütücüsü, auth testleri (4 pozitif / 3 negatif), pcap analizi, sonuç derleme/grafikler, env bilgisi, README
-- Bekleyen: Flower 1.44.0 yükseltmesi (hocanın istediği sürüm) ve API notlarının 1.44.0 kaynağından yeniden doğrulanması; Docker Desktop durumu.
+- [x] Flower 1.44.0 kuruldu, kilit yenilendi, API/CLI notları doğrulandı.
+- Bekleyen: Docker Desktop durumu.
 - Not: kullanıcının bilgisayarında disk alanı az; Docker imajlarını CPU-only torch ile küçük tut.
