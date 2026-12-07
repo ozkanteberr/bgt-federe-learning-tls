@@ -10,14 +10,16 @@ KTÜ Bilgisayar Güvenliği dönem ödevi: CICIoT2023 üzerinde federe MLP sald�
 - Özel anahtar, sertifika, veri ve `.pt` dosyaları asla commit'lenmez (`.gitignore`).
 
 ## Sabit deney koşulları
-- Ortak örneklem 50.000 kayıt (25k benign / 25k attack), kullanıcı paylaşacak → `data/raw/common_sample.csv`.
-- Ortak yapılandırma dosyası (ölçekleme parametreleri dahil) kullanıcıdan gelecek; `config/common.yaml` içindeki `scaler.mean/scale` buradan doldurulacak, yeniden hesaplanmayacak.
-- Seed 42; bölme 80/10/10 (stratified), istemcilere bölmeden ÖNCE yapılır. Val/test yalnızca sunucuda.
+- Hocanın veri paketi `data/raw/FL_TLS_Ortak_Veri_v1/` (değiştirilmez, commit'lenmez; `SHA256SUMS.txt` ile doğrulanır): `veri/train.csv` 40k, `val.csv` 5k, `test.csv` 5k, hepsi dengeli. Bölme hazır; yeniden bölme YASAK.
+- Tek doğruluk kaynağı `ortak_yapilandirma.json`: özellik listesi/sırası (39), `mean`/`scale` (yeniden hesaplanmaz, `x' = (x - mean) / scale`), etiket sütunu, dosya yolları + SHA-256, Non-IID sayıları, zehirleme ayarları. Girdi olmayan sütunlar: `sample_id`, `attack_type`, `label`.
+- Hoca projeyi farklı bir veri setiyle deneyecek: özellik sayısı, sütun adları, sınıf/istemci sayıları koda sabit yazılmaz; hepsi JSON'dan okunur. Paket klasörü parametre olarak verilir.
+- Val/test yalnızca sunucuda; test seçim için kullanılmaz (seçim val ile).
 - MLP: in → 64 → 32 → 1, ReLU, BCEWithLogitsLoss, Adam lr=0.001, batch 128. Merkezi: 10 epoch. FL: 10 tur, 1 yerel epoch.
 - Pozitif sınıf = Saldırı (1). Metrikler: Accuracy, Precision, Attack Recall, F1, FPR, karışıklık matrisi.
 - E3–E6 seed 42/43/44 → ortalama ± std.
 - Non-IID istemci normal oranları: %20/%40/%60/%80.
-- Kötü niyetli istemci: partition-id 1; eğitim verisindeki attack etiketlerinin %30/%60/%100'ü → 0.
+- İstemci numaraları 1–4 (JSON `client_ids`). Kötü niyetli istemci: 1 numaralı; eğitim verisindeki attack etiketlerinin %30/%60/%100'ü → 0.
+- Seed; başlangıç ağırlıklarını, istemci bölüştürmesini, karıştırmayı ve çevrilecek etiketleri belirler. Aynı seed'de temiz/zehirli/savunmalı koşular aynı bölüştürmeyi kullanır.
 
 ## Deney matrisi
 E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID TLS + zehirleme (3 oran) · E6 E5 + savunma. E3–E6'da TLS + SuperNode auth açık.
@@ -50,10 +52,11 @@ E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID
 ## Durum
 - [x] Görev 1: repo iskeleti, pinned pyproject, `config/common.yaml`, `fedids/config.py`
 - [x] Ortam: `C:\Python312` ile `.venv` (`pip install -e ".[dev]"`), kilit `requirements.lock` (pip freeze), `python -m fedids.env_info` → `results/env_info.txt`. tshark/Wireshark henüz kurulu değil.
-- [ ] Görev 2: `fedids/data/split.py`, `partition.py` (+ miktar/oran tablosu), `poison.py`, pytest testleri
+- [x] Veri paketi `data/raw` altına yerleştirildi, SHA-256 doğrulandı.
+- [ ] Görev 2: `fedids/data/dataset.py` (JSON tabanlı yükleyici), `common.yaml` sadeleştirme, `partition.py` (+ miktar/oran tablosu), `poison.py`, pytest testleri
 - [ ] Görev 3: `model.py`, `metrics.py`, eğitim döngüsü, `centralized.py` (E1)
 - [ ] Görev 4: Flower ClientApp/ServerApp, merkezi değerlendirme, FedMedian + norm clipping
 - [ ] Görev 5: sertifika/rogue CA/düğüm anahtarı üretimi, Dockerfile, compose (TLS+auth / insecure), yakalama
 - [ ] Görev 6: deney yürütücüsü, auth testleri (4 pozitif / 3 negatif), pcap analizi, sonuç derleme/grafikler, env bilgisi, README
-- Bekleyen: ortak veri seti + yapılandırma dosyası, dersin Flower sürümü (varsayılan 1.26.1), Docker Desktop durumu.
+- Bekleyen: Flower 1.44.0 yükseltmesi (hocanın istediği sürüm) ve API notlarının 1.44.0 kaynağından yeniden doğrulanması; Docker Desktop durumu.
 - Not: kullanıcının bilgisayarında disk alanı az; Docker imajlarını CPU-only torch ile küçük tut.
