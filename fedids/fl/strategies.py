@@ -60,23 +60,24 @@ class TrackedFedMedian(UpdateNormTracking, FedMedian):
 
 
 class NormClippedFedAvg(UpdateNormTracking, FedAvg):
-    """FedAvg over client updates whose L2 norm is capped at clip_norm."""
+    """FedAvg over client updates whose L2 norm is capped at clip_norm, or at the round's median norm when clip_norm <= 0."""
 
     def __init__(self, clip_norm: float, **kwargs) -> None:
         super().__init__(**kwargs)
         self.clip_norm = clip_norm
+        self.clip_log: list[dict] = []
 
     def aggregate_train(self, server_round: int, replies: Iterable[Message]) -> tuple[ArrayRecord | None, MetricRecord | None]:
-        replies = list(replies)
+        replies = [msg for msg in replies if not msg.has_error()]
         self.record_norms(server_round, replies)
-        clipped = 0
-        for msg in replies:
-            if msg.has_error():
-                continue
-            local = to_numpy(msg.content["arrays"])
-            clipped += update_norm(local, self.global_weights) > self.clip_norm
-            msg.content["arrays"] = ArrayRecord({k: Array(v) for k, v in clip_update(local, self.global_weights, self.clip_norm).items()})
-        log(INFO, "aggregate_train: %d update(s) clipped to norm %.3f", clipped, self.clip_norm)
+        locals_ = [to_numpy(msg.content["arrays"]) for msg in replies]
+        norms = [update_norm(local, self.global_weights) for local in locals_]
+        threshold = self.clip_norm if self.clip_norm > 0 else float(np.median(norms))
+        for msg, local in zip(replies, locals_):
+            msg.content["arrays"] = ArrayRecord({k: Array(v) for k, v in clip_update(local, self.global_weights, threshold).items()})
+        clipped = int(sum(norm > threshold for norm in norms))
+        self.clip_log.append({"round": server_round, "threshold": threshold, "clipped": clipped})
+        log(INFO, "aggregate_train: %d update(s) clipped to norm %.3f", clipped, threshold)
         return FedAvg.aggregate_train(self, server_round, replies)
 
 
