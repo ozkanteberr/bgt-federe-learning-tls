@@ -29,7 +29,7 @@ services:
     <<: *node
     command: >
       flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
-      --node-config 'partition-id=1 data-dir="data/processed" poison-rate=${POISON_RATE:-0.0}'
+      --node-config 'partition-id=1 data-dir="data/processed" poison-rate=${POISON_RATE_1:-0.0}'
     volumes:
       - ../certificates/ca.crt:/app/certificates/ca.crt:ro
       - ../keys/node_1:/app/keys/node_key:ro
@@ -39,7 +39,7 @@ services:
     <<: *node
     command: >
       flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
-      --node-config 'partition-id=2 data-dir="data/processed"'
+      --node-config 'partition-id=2 data-dir="data/processed" poison-rate=${POISON_RATE_2:-0.0}'
     volumes:
       - ../certificates/ca.crt:/app/certificates/ca.crt:ro
       - ../keys/node_2:/app/keys/node_key:ro
@@ -49,7 +49,7 @@ services:
     <<: *node
     command: >
       flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
-      --node-config 'partition-id=3 data-dir="data/processed"'
+      --node-config 'partition-id=3 data-dir="data/processed" poison-rate=${POISON_RATE_3:-0.0}'
     volumes:
       - ../certificates/ca.crt:/app/certificates/ca.crt:ro
       - ../keys/node_3:/app/keys/node_key:ro
@@ -59,7 +59,7 @@ services:
     <<: *node
     command: >
       flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
-      --node-config 'partition-id=4 data-dir="data/processed"'
+      --node-config 'partition-id=4 data-dir="data/processed" poison-rate=${POISON_RATE_4:-0.0}'
     volumes:
       - ../certificates/ca.crt:/app/certificates/ca.crt:ro
       - ../keys/node_4:/app/keys/node_key:ro
