@@ -32,6 +32,8 @@ def synthetic_package(tmp_path) -> DataPackage:
             "mean": {f: 10.0 for f in FEATURES},
             "scale": {f: 2.0 for f in FEATURES},
         },
+        "model": {"layers": [len(FEATURES), 8, 4, 1]},
+        "central_training": {"learning_rate": 0.01, "batch_size": 16, "epochs": 3, "seed": 42},
         "federated": {"client_ids": [1, 2, 3, 4]},
         "partitioning": {
             "iid": {"normal_per_client": 10, "attack_per_client": 10},
