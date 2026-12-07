@@ -1,0 +1,39 @@
+{
+  "experiment": "E2",
+  "run_name": "iid",
+  "seed": 42,
+  "rounds": 10,
+  "partition_scheme": "iid",
+  "aggregation": "fedavg",
+  "clip_norm": null,
+  "training_settings": {
+    "learning-rate": 0.001,
+    "batch-size": 128,
+    "local-epochs": 1
+  },
+  "wall_seconds": 127.96470454100017,
+  "val": {
+    "loss": 0.055052392184734344,
+    "accuracy": 0.987,
+    "precision": 1.0,
+    "attack_recall": 0.974,
+    "f1": 0.9868287740628165,
+    "fpr": 0.0,
+    "tn": 2500,
+    "fp": 0,
+    "fn": 65,
+    "tp": 2435
+  },
+  "test": {
+    "loss": 0.04258410260081291,
+    "accuracy": 0.9904,
+    "precision": 0.999185667752443,
+    "attack_recall": 0.9816,
+    "f1": 0.9903147699757869,
+    "fpr": 0.0008,
+    "tn": 2498,
+    "fp": 2,
+    "fn": 46,
+    "tp": 2454
+  }
+}

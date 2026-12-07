@@ -1,0 +1,39 @@
+{
+  "experiment": "E6",
+  "run_name": "clip_flip100",
+  "seed": 43,
+  "rounds": 10,
+  "partition_scheme": "iid",
+  "aggregation": "clip",
+  "clip_norm": "round-median",
+  "training_settings": {
+    "learning-rate": 0.001,
+    "batch-size": 128,
+    "local-epochs": 1
+  },
+  "wall_seconds": 116.26148416999968,
+  "val": {
+    "loss": 0.057776257395744324,
+    "accuracy": 0.9866,
+    "precision": 1.0,
+    "attack_recall": 0.9732,
+    "f1": 0.9864180012162984,
+    "fpr": 0.0,
+    "tn": 2500,
+    "fp": 0,
+    "fn": 67,
+    "tp": 2433
+  },
+  "test": {
+    "loss": 0.04266882315278053,
+    "accuracy": 0.9904,
+    "precision": 0.999185667752443,
+    "attack_recall": 0.9816,
+    "f1": 0.9903147699757869,
+    "fpr": 0.0008,
+    "tn": 2498,
+    "fp": 2,
+    "fn": 46,
+    "tp": 2454
+  }
+}
