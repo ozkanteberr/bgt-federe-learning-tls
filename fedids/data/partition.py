@@ -61,7 +61,7 @@ def write_partitions(package: DataPackage, processed_dir: Path, seed: int) -> li
         for client, idx in assignments.items():
             path = client_file(processed_dir, seed, scheme, client)
             path.parent.mkdir(parents=True, exist_ok=True)
-            np.savez(path, X=train.X[idx], y=train.y[idx], ids=train.ids[idx])
+            np.savez(path, X=train.X[idx], y=train.y[idx], ids=train.ids[idx], positive_class=package.positive_class)
             attack = int((train.y[idx] == package.positive_class).sum())
             rows.append({
                 "seed": seed, "scheme": scheme, "client": client, "total": len(idx),
