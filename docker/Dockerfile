@@ -20,5 +20,5 @@ COPY pyproject.toml README.md* ./
 COPY fedids ./fedids
 RUN pip install --no-deps .
 
-RUN useradd --create-home --uid 1000 flwr && chown -R flwr /app
+RUN useradd --create-home --uid 1000 flwr && mkdir -p /app/state && chown -R flwr /app
 USER flwr
