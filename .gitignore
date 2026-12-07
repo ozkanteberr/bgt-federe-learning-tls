@@ -19,3 +19,5 @@ results/**/*.pt
 results/**/*.log
 
 _sync/
+
+evidence/**/*.pcap

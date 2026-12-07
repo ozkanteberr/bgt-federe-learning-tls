@@ -1,0 +1,66 @@
+[
+  {
+    "capture": "plain.pcap",
+    "tcp_packets": 4928,
+    "wire_bytes": 2294591,
+    "tcp_payload_bytes": 1938241,
+    "tls_records": {},
+    "tls_application_data_bytes": 0,
+    "tls_server_hellos": [],
+    "tls_client_sni": {},
+    "plaintext_markers": {
+      "POST /v1/fleet/": 384,
+      "application/protobuf": 2277,
+      "flwr-public-key": 390,
+      "partition-id": 102,
+      "num-examples": 48,
+      "train-loss": 30,
+      "learning-rate": 30
+    },
+    "plaintext_fleet_calls": {
+      "/v1/fleet/pull-object": 128,
+      "/v1/fleet/push-object": 128,
+      "/v1/fleet/pull-messages": 76,
+      "/v1/fleet/send-node-heartbeat": 20,
+      "/v1/fleet/confirm-message-received": 8,
+      "/v1/fleet/push-messages": 8,
+      "/v1/fleet/register-node": 4,
+      "/v1/fleet/activate-node": 4,
+      "/v1/fleet/get-run": 4,
+      "/v1/fleet/get-fab": 4
+    }
+  },
+  {
+    "capture": "tls.pcap",
+    "tcp_packets": 5329,
+    "wire_bytes": 2628272,
+    "tcp_payload_bytes": 2238549,
+    "tls_records": {
+      "handshake": 94,
+      "change_cipher_spec": 94,
+      "application_data": 3366
+    },
+    "tls_application_data_bytes": 2102369,
+    "tls_server_hellos": [
+      {
+        "version": "TLS 1.3",
+        "cipher_suite": "TLS_AES_256_GCM_SHA384",
+        "count": 47
+      }
+    ],
+    "tls_client_sni": {
+      "None": 13,
+      "superlink": 34
+    },
+    "plaintext_markers": {
+      "POST /v1/fleet/": 0,
+      "application/protobuf": 0,
+      "flwr-public-key": 0,
+      "partition-id": 0,
+      "num-examples": 0,
+      "train-loss": 0,
+      "learning-rate": 0
+    },
+    "plaintext_fleet_calls": {}
+  }
+]
