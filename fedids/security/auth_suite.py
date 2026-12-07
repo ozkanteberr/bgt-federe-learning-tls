@@ -8,6 +8,7 @@ from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
 from fedids.runner import FLWR, Run, Stack
 from fedids.security import auth_probe
+from fedids.security.node_keys import unregistered_node
 
 KEYS = PROJECT_ROOT / "keys"
 
@@ -56,15 +57,16 @@ class Suite:
                         status.get(node_id) == "online", f"node {node_id}: {status.get(node_id)}")
 
     def unregistered(self) -> None:
-        result = self.intruder("keys/node_5")
+        outsider = unregistered_node(self.client_ids)
+        result = self.intruder(f"keys/node_{outsider}")
         output = result.stdout + result.stderr
-        self.record("negative", "unregistered_node_5", "activation refused",
+        self.record("negative", f"unregistered_node_{outsider}", "activation refused",
                     result.returncode != 0 and "Failed to activate" in output, f"exit {result.returncode}", output)
 
     def wrong_key(self) -> None:
         owner = self.client_ids[1]
         probes = auth_probe.run("https://localhost:8000", PROJECT_ROOT / "certificates" / "ca.crt",
-                                KEYS / f"node_{owner}", KEYS / "node_5", self.stack.node_ids[owner])
+                                KEYS / f"node_{owner}", KEYS / f"node_{unregistered_node(self.client_ids)}", self.stack.node_ids[owner])
         (self.out_dir / "forged_requests.json").write_text(json.dumps(probes, indent=2), encoding="utf-8")
         summary = ", ".join(f"{p['probe']}={p['status']}" for p in probes)
         self.record("negative", "wrong_private_key", f"requests for node_{owner} not signed by its key get 401",
