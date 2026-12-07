@@ -49,6 +49,7 @@ E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID
 
 ## Durum
 - [x] Görev 1: repo iskeleti, pinned pyproject, `config/common.yaml`, `fedids/config.py`
+- [x] Ortam: `C:\Python312` ile `.venv` (`pip install -e ".[dev]"`), kilit `requirements.lock` (pip freeze), `python -m fedids.env_info` → `results/env_info.txt`. tshark/Wireshark henüz kurulu değil.
 - [ ] Görev 2: `fedids/data/split.py`, `partition.py` (+ miktar/oran tablosu), `poison.py`, pytest testleri
 - [ ] Görev 3: `model.py`, `metrics.py`, eğitim döngüsü, `centralized.py` (E1)
 - [ ] Görev 4: Flower ClientApp/ServerApp, merkezi değerlendirme, FedMedian + norm clipping
