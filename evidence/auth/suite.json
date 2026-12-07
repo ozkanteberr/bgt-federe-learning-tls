@@ -1,0 +1,65 @@
+[
+  {
+    "kind": "positive",
+    "test": "registered_node_1_online",
+    "expected": "registered key is accepted and the node is online",
+    "observed": "node 17261979067076450795: online",
+    "passed": true
+  },
+  {
+    "kind": "positive",
+    "test": "registered_node_2_online",
+    "expected": "registered key is accepted and the node is online",
+    "observed": "node 11857026335459141119: online",
+    "passed": true
+  },
+  {
+    "kind": "positive",
+    "test": "registered_node_3_online",
+    "expected": "registered key is accepted and the node is online",
+    "observed": "node 8273979473592391356: online",
+    "passed": true
+  },
+  {
+    "kind": "positive",
+    "test": "registered_node_4_online",
+    "expected": "registered key is accepted and the node is online",
+    "observed": "node 898363109882942894: online",
+    "passed": true
+  },
+  {
+    "kind": "negative",
+    "test": "unregistered_node_5",
+    "expected": "activation refused",
+    "observed": "exit 1",
+    "passed": true
+  },
+  {
+    "kind": "negative",
+    "test": "wrong_private_key",
+    "expected": "requests for node_2 not signed by its key get 401",
+    "observed": "valid=200, forged_signature=401, stolen_node_id=401, replayed_old_signature=401, timestamp_swapped_after_signing=401",
+    "passed": true
+  },
+  {
+    "kind": "negative",
+    "test": "revoked_node_4",
+    "expected": "dropped, refused on restart, key cannot be re-registered",
+    "observed": "running node exit 0, restart exit 1, status unregistered",
+    "passed": true
+  },
+  {
+    "kind": "tls",
+    "test": "rogue_ca_server",
+    "expected": "registered node refuses the server (CERTIFICATE_VERIFY_FAILED)",
+    "observed": "exit 1",
+    "passed": true
+  },
+  {
+    "kind": "tls",
+    "test": "wrong_hostname_server",
+    "expected": "registered node refuses the server (Hostname mismatch)",
+    "observed": "exit 1",
+    "passed": true
+  }
+]

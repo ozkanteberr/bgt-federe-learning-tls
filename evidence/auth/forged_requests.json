@@ -1,0 +1,37 @@
+[
+  {
+    "probe": "valid",
+    "expected_status": 200,
+    "status": 200,
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "probe": "forged_signature",
+    "expected_status": 401,
+    "status": 401,
+    "passed": true,
+    "detail": "{\"detail\":\"Invalid SuperNode authentication\"}"
+  },
+  {
+    "probe": "stolen_node_id",
+    "expected_status": 401,
+    "status": 401,
+    "passed": true,
+    "detail": "{\"detail\":\"Invalid SuperNode authentication\"}"
+  },
+  {
+    "probe": "replayed_old_signature",
+    "expected_status": 401,
+    "status": 401,
+    "passed": true,
+    "detail": "{\"detail\":\"Invalid SuperNode authentication\"}"
+  },
+  {
+    "probe": "timestamp_swapped_after_signing",
+    "expected_status": 401,
+    "status": 401,
+    "passed": true,
+    "detail": "{\"detail\":\"Invalid SuperNode authentication\"}"
+  }
+]
