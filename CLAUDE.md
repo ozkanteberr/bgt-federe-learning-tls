@@ -55,7 +55,7 @@ E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID
 - [x] Ortam: `C:\Python312` ile `.venv` (`pip install -e ".[dev]"`), kilit `requirements.lock` (pip freeze), `python -m fedids.env_info` → `results/env_info.txt`. tshark/Wireshark henüz kurulu değil.
 - [x] Veri paketi `data/raw` altına yerleştirildi, SHA-256 doğrulandı.
 - [x] Görev 2: `dataset.py` (hocanın yükleyicisiyle bit-bit aynı çıktı), `common.yaml` sadeleştirme, `partition.py` + tablo, `poison.py`, 18 pytest testi
-- [ ] Görev 3: `model.py`, `metrics.py`, eğitim döngüsü, `centralized.py` (E1)
+- [x] Görev 3: `model.py` (`build_mlp`, `hidden_layers`), `metrics.py` (`classification_metrics`, logit >= 0 → saldırı), `training.py` (`seed_everything`, `make_loader`, `train_epoch`, `evaluate` — FL de bunları kullanacak), `plots.py`, `centralized.py`. E1 seed 42: test acc 0.9906, P 0.9992, recall 0.9820, F1 0.9905, FPR 0.0008, 6.7 s. Kaçırılan 45 saldırının hepsi düşük hacimli türler (ARP/DNS spoofing, vuln/port/host scan); DDoS/DoS/Mirai hatasız.
 - [ ] Görev 4: Flower ClientApp/ServerApp, merkezi değerlendirme, FedMedian + norm clipping
 - [ ] Görev 5: sertifika/rogue CA/düğüm anahtarı üretimi, Dockerfile, compose (TLS+auth / insecure), yakalama
 - [ ] Görev 6: deney yürütücüsü, auth testleri (4 pozitif / 3 negatif), pcap analizi, sonuç derleme/grafikler, env bilgisi, README
