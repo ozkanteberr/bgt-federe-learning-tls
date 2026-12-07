@@ -6,7 +6,7 @@ Python: 3.12.2
 Torch device: cpu
 
 Packages:
-  flwr==1.26.1
+  flwr==1.44.0
   torch==2.9.1
   numpy==2.3.5
   pandas==2.3.3
@@ -14,7 +14,7 @@ Packages:
   matplotlib==3.10.7
   pyyaml==6.0.3
   grpcio==1.86.0
-  cryptography==44.0.3
+  cryptography==50.0.2
 
 Tools:
   docker: Docker version 29.1.2, build 890dcca
