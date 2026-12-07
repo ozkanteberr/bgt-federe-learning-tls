@@ -15,7 +15,7 @@ from fedids.data.dataset import DataPackage
 from fedids.summary import METRICS, summarize_seeds
 
 SERIES_COLORS = ("#257de0", "#f47230", "#00b894")
-COMPARED = ("f1", "attack_recall", "fpr")
+COMPARED = ("f1", "attack_recall", "fpr", "loss")
 
 
 def run_dirs(results: Path) -> list[Path]:
@@ -44,6 +44,7 @@ def summary_rows(results: Path) -> list[dict]:
         row["run"] = label(results, run_dir)
         seconds = [m.get("wall_seconds", m.get("train_seconds")) for m in per_seed(run_dir).values()]
         row["seconds_mean"], row["seconds_std"] = mean_std(seconds)
+        row["loss_mean"], row["loss_std"] = mean_std([m["test"]["loss"] for m in per_seed(run_dir).values()])
         rows.append(row)
     return rows
 
@@ -58,8 +59,7 @@ def paired_comparison(results: Path, name: str, treated: str, baseline: str) -> 
         diffs = np.array([treated_runs[s]["test"][metric] - baseline_runs[s]["test"][metric] for s in seeds])
         row[f"{metric}_delta"] = float(diffs.mean())
         row[f"{metric}_delta_std"] = float(diffs.std(ddof=1))
-        row[f"{metric}_p_paired"] = float(stats.ttest_rel([treated_runs[s]["test"][metric] for s in seeds],
-                                                          [baseline_runs[s]["test"][metric] for s in seeds]).pvalue)
+        row[f"{metric}_p_paired"] = float(stats.ttest_1samp(diffs, 0.0).pvalue) if np.ptp(diffs) > 1e-12 else float("nan")
     return row
 
 
@@ -102,15 +102,15 @@ def write_csv(rows: list[dict], path: Path) -> None:
 
 def markdown(rows: list[dict], comparisons: list[dict], traffic: list[dict]) -> str:
     lines = ["# Results (test set, mean ± sample std over seeds)", "",
-             "| Run | Seeds | Accuracy | Precision | Attack recall | F1 | FPR | Seconds |", "|---|---|---|---|---|---|---|---|"]
+             "| Run | Seeds | Accuracy | Precision | Attack recall | F1 | FPR | BCE loss | Seconds |", "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        cells = [f"{r[f'{m}_mean']:.4f} ± {r[f'{m}_std']:.4f}" for m in METRICS]
+        cells = [f"{r[f'{m}_mean']:.4f} ± {r[f'{m}_std']:.4f}" for m in (*METRICS, "loss")]
         lines.append(f"| {r['run']} | {r['seeds']} | " + " | ".join(cells) + f" | {r['seconds_mean']:.0f} ± {r['seconds_std']:.0f} |")
-    lines += ["", "## Paired comparisons (same seed → same partition, initial weights and flipped labels)", "",
-              "| Comparison | ΔF1 | ΔAttack recall | ΔFPR | p (paired t, F1) | p (recall) |", "|---|---|---|---|---|---|"]
+    lines += ["", "## Paired comparisons (same seed = same partition, initial weights and flipped labels)", "",
+              "| Comparison | ΔF1 | ΔAttack recall | ΔFPR | ΔBCE loss | p (F1) | p (recall) | p (loss) |", "|---|---|---|---|---|---|---|---|"]
     for c in comparisons:
         lines.append(f"| {c['comparison']} | " + " | ".join(f"{c[f'{m}_delta']:+.4f} ± {c[f'{m}_delta_std']:.4f}" for m in COMPARED)
-                     + f" | {c['f1_p_paired']:.3f} | {c['attack_recall_p_paired']:.3f} |")
+                     + "".join(f" | {c[f'{m}_p_paired']:.3f}" for m in ("f1", "attack_recall", "loss")) + " |")
     if traffic:
         lines += ["", "## Network cost (whole 10-round run, captured at the SuperLink)", "",
                   "| Experiment | Mode | Runs | Packets | Wire MB | Run seconds | Plaintext markers | Negotiated |", "|---|---|---|---|---|---|---|---|"]
@@ -146,7 +146,9 @@ def plot_learning_curves(results: Path, out: Path) -> None:
     for ax, (column, title) in zip(axes, (("test_f1", "F1"), ("test_attack_recall", "Attack recall"), ("test_fpr", "FPR"))):
         for color, (name, run_dir) in zip(SERIES_COLORS, runs):
             rounds, mean, std = round_history(run_dir, column)
-            ax.plot(rounds[1:], mean[1:], color=color, linewidth=2, marker="o", markersize=4, label=name)
+            dashed = name.startswith("E2")
+            ax.plot(rounds[1:], mean[1:], color=color, linewidth=2, marker="o", markersize=4, label=name,
+                    linestyle="--" if dashed else "-", zorder=3 if dashed else 2)
             ax.fill_between(rounds[1:], (mean - std)[1:], (mean + std)[1:], color=color, alpha=0.15, linewidth=0)
         style(ax, "Round", title, f"Test {title} per round")
         ax.set_xticks(rounds[1:])
@@ -165,18 +167,18 @@ def plot_poisoning(results: Path, out: Path) -> None:
              "Coordinate median": ["E6/median_clean"] + [f"E6/median_{a}" for a in attacks],
              "Median-norm clipping": ["E6/clip_clean"] + [f"E6/clip_{a}" for a in attacks]}
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
-    for ax, (metric, title) in zip(axes, (("attack_recall", "Attack recall"), ("f1", "F1"), ("fpr", "FPR"))):
-        for color, (name, paths) in zip(SERIES_COLORS, lines.items()):
+    for ax, (metric, title) in zip(axes, (("attack_recall", "Attack recall"), ("fpr", "FPR"), ("loss", "BCE loss"))):
+        for offset, color, (name, paths) in zip((-1.5, 0.0, 1.5), SERIES_COLORS, lines.items()):
             points = [(rate, [m["test"][metric] for m in per_seed(results / p).values()]) for rate, p in zip(rates, paths) if (results / p).exists()]
             if not points:
                 continue
-            xs = [x for x, _ in points]
+            xs = [x + offset for x, _ in points]
             stats_ = [mean_std(v) for _, v in points]
             ax.errorbar(xs, [m for m, _ in stats_], yerr=[s for _, s in stats_], color=color, linewidth=2,
                         marker="o", markersize=5, capsize=3, label=name)
         style(ax, "Flipped attack labels on client 1 (%)", title, f"Test {title} vs poisoning rate")
         ax.set_xticks(rates)
-    axes[0].legend(frameon=False)
+    axes[2].legend(frameon=False, loc="upper left")
     fig.tight_layout()
     fig.savefig(out / "poisoning_defense.png", dpi=150)
     plt.close(fig)
@@ -222,7 +224,7 @@ def main() -> None:
     plot_learning_curves(results, out)
     plot_poisoning(results, out)
     plot_update_norms(results, out, malicious_id)
-    print((results / "summary.md").read_text(encoding="utf-8"))
+    print(f"Wrote {results / 'summary.md'} and figures in {out}")
 
 
 if __name__ == "__main__":

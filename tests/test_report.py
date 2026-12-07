@@ -12,7 +12,7 @@ def write_run(results, run, recalls, wall=60.0):
     for seed, recall in zip(SEEDS, recalls):
         seed_dir = results / run / f"seed_{seed}"
         seed_dir.mkdir(parents=True)
-        test = {"accuracy": 0.99, "precision": 0.99, "attack_recall": recall, "f1": recall, "fpr": 0.01}
+        test = {"accuracy": 0.99, "precision": 0.99, "attack_recall": recall, "f1": recall, "fpr": 0.01, "loss": 1 - recall}
         (seed_dir / "metrics.json").write_text(json.dumps({"seed": seed, "wall_seconds": wall, "test": test}), encoding="utf-8")
         with open(seed_dir / "history.csv", "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=["round", "test_f1", "test_attack_recall", "test_fpr"])
