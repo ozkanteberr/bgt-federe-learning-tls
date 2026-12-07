@@ -50,7 +50,7 @@ def partition(y: np.ndarray, counts: dict[int, tuple[int, int]], positive_class:
 
 
 def client_file(processed_dir: Path, seed: int, scheme: str, client: int) -> Path:
-    return processed_dir / f"seed_{seed}" / scheme / f"client_{client}.npz"
+    return processed_dir / f"client_{client}" / f"seed_{seed}" / f"{scheme}.npz"
 
 
 def write_partitions(package: DataPackage, processed_dir: Path, seed: int) -> list[dict]:
