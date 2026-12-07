@@ -1,0 +1,14 @@
+.venv
+.git
+.flwr
+.pytest_cache
+**/__pycache__
+data
+results
+certificates
+keys
+evidence
+tests
+docker
+*.md
+!README.md

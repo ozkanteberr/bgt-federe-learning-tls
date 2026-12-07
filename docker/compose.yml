@@ -1,0 +1,90 @@
+name: fedids
+
+x-node: &node
+  image: fedids:latest
+  depends_on: [superlink]
+  restart: "no"
+
+services:
+  superlink:
+    image: fedids:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: >
+      flower-superlink ${SUPERLINK_SECURITY}
+      --host 0.0.0.0 --port 8000
+      --database /app/state/state.db
+      --disable-runtime-dependency-installation
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ../certificates/ca.crt:/app/certificates/ca.crt:ro
+      - ../${SERVER_CERT_DIR:-certificates}/server.pem:/app/certificates/server.pem:ro
+      - ../${SERVER_CERT_DIR:-certificates}/server.key:/app/certificates/server.key:ro
+      - ../data/raw:/app/data/raw:ro
+      - ../results:/app/results
+      - superlink-state:/app/state
+
+  supernode-1:
+    <<: *node
+    command: >
+      flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
+      --node-config 'partition-id=1 data-dir="data/processed" poison-rate=${POISON_RATE:-0.0}'
+    volumes:
+      - ../certificates/ca.crt:/app/certificates/ca.crt:ro
+      - ../keys/node_1:/app/keys/node_key:ro
+      - ../data/processed/client_1:/app/data/processed/client_1:ro
+
+  supernode-2:
+    <<: *node
+    command: >
+      flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
+      --node-config 'partition-id=2 data-dir="data/processed"'
+    volumes:
+      - ../certificates/ca.crt:/app/certificates/ca.crt:ro
+      - ../keys/node_2:/app/keys/node_key:ro
+      - ../data/processed/client_2:/app/data/processed/client_2:ro
+
+  supernode-3:
+    <<: *node
+    command: >
+      flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
+      --node-config 'partition-id=3 data-dir="data/processed"'
+    volumes:
+      - ../certificates/ca.crt:/app/certificates/ca.crt:ro
+      - ../keys/node_3:/app/keys/node_key:ro
+      - ../data/processed/client_3:/app/data/processed/client_3:ro
+
+  supernode-4:
+    <<: *node
+    command: >
+      flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000
+      --node-config 'partition-id=4 data-dir="data/processed"'
+    volumes:
+      - ../certificates/ca.crt:/app/certificates/ca.crt:ro
+      - ../keys/node_4:/app/keys/node_key:ro
+      - ../data/processed/client_4:/app/data/processed/client_4:ro
+
+  intruder:
+    <<: *node
+    profiles: ["negative"]
+    command: >
+      flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000 --max-retries 3
+      --node-config 'partition-id=1 data-dir="data/processed"'
+    volumes:
+      - ../certificates/ca.crt:/app/certificates/ca.crt:ro
+      - ../${INTRUDER_KEY:-keys/node_5}:/app/keys/node_key:ro
+      - ../data/processed/client_1:/app/data/processed/client_1:ro
+
+  capture:
+    image: fedids:latest
+    profiles: ["capture"]
+    user: root
+    network_mode: service:superlink
+    cap_add: [NET_RAW, NET_ADMIN]
+    command: tcpdump -i any -U -w /captures/${CAPTURE_NAME:-capture}.pcap tcp port 8000
+    volumes:
+      - ../evidence/pcap:/captures
+
+volumes:
+  superlink-state:
