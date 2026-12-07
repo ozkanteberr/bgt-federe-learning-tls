@@ -17,3 +17,5 @@ keys/
 
 results/**/*.pt
 results/**/*.log
+
+_sync/
