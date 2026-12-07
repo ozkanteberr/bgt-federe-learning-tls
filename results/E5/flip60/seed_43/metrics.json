@@ -1,0 +1,39 @@
+{
+  "experiment": "E5",
+  "run_name": "flip60",
+  "seed": 43,
+  "rounds": 10,
+  "partition_scheme": "iid",
+  "aggregation": "fedavg",
+  "clip_norm": null,
+  "training_settings": {
+    "learning-rate": 0.001,
+    "batch-size": 128,
+    "local-epochs": 1
+  },
+  "wall_seconds": 125.85328087200014,
+  "val": {
+    "loss": 0.059180937707424164,
+    "accuracy": 0.9866,
+    "precision": 1.0,
+    "attack_recall": 0.9732,
+    "f1": 0.9864180012162984,
+    "fpr": 0.0,
+    "tn": 2500,
+    "fp": 0,
+    "fn": 67,
+    "tp": 2433
+  },
+  "test": {
+    "loss": 0.04325870797038078,
+    "accuracy": 0.99,
+    "precision": 0.9991850040749797,
+    "attack_recall": 0.9808,
+    "f1": 0.9899071457408155,
+    "fpr": 0.0008,
+    "tn": 2498,
+    "fp": 2,
+    "fn": 48,
+    "tp": 2452
+  }
+}

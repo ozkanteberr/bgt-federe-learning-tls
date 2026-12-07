@@ -1,0 +1,36 @@
+{
+  "connection": "local",
+  "poison_rate": 0.0,
+  "flwr_run_seconds": 148.81396439999662,
+  "traffic": {
+    "capture": "E2_iid_seed44.pcap",
+    "tcp_packets": 18167,
+    "wire_bytes": 8181949,
+    "tcp_payload_bytes": 6865241,
+    "tls_records": {},
+    "tls_application_data_bytes": 0,
+    "tls_server_hellos": [],
+    "tls_client_sni": {},
+    "plaintext_markers": {
+      "POST /v1/fleet/": 1567,
+      "application/protobuf": 8538,
+      "flwr-public-key": 1579,
+      "partition-id": 234,
+      "num-examples": 142,
+      "train-loss": 162,
+      "learning-rate": 112
+    },
+    "plaintext_fleet_calls": {
+      "/v1/fleet/pull-object": 641,
+      "/v1/fleet/push-object": 640,
+      "/v1/fleet/pull-messages": 128,
+      "/v1/fleet/confirm-message-received": 40,
+      "/v1/fleet/push-messages": 40,
+      "/v1/fleet/send-node-heartbeat": 32,
+      "/v1/fleet/register-node": 4,
+      "/v1/fleet/activate-node": 4,
+      "/v1/fleet/get-run": 4,
+      "/v1/fleet/get-fab": 4
+    }
+  }
+}

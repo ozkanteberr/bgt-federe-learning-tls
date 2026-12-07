@@ -1,0 +1,39 @@
+{
+  "experiment": "E6",
+  "run_name": "clip_clean",
+  "seed": 43,
+  "rounds": 10,
+  "partition_scheme": "iid",
+  "aggregation": "clip",
+  "clip_norm": "round-median",
+  "training_settings": {
+    "learning-rate": 0.001,
+    "batch-size": 128,
+    "local-epochs": 1
+  },
+  "wall_seconds": 125.67876151199926,
+  "val": {
+    "loss": 0.0553109310567379,
+    "accuracy": 0.987,
+    "precision": 1.0,
+    "attack_recall": 0.974,
+    "f1": 0.9868287740628165,
+    "fpr": 0.0,
+    "tn": 2500,
+    "fp": 0,
+    "fn": 65,
+    "tp": 2435
+  },
+  "test": {
+    "loss": 0.0416504330933094,
+    "accuracy": 0.9904,
+    "precision": 0.999185667752443,
+    "attack_recall": 0.9816,
+    "f1": 0.9903147699757869,
+    "fpr": 0.0008,
+    "tn": 2498,
+    "fp": 2,
+    "fn": 46,
+    "tp": 2454
+  }
+}
