@@ -56,6 +56,7 @@ class Stack:
 
     def __init__(self, run: Run, client_ids: list[int], malicious_id: int, log) -> None:
         self.run, self.client_ids, self.log = run, client_ids, log
+        self.node_ids: dict[int, int] = {}
         self.env = {**os.environ, "FLWR_HOME": str(PROJECT_ROOT / ".flwr"), "PYTHONUTF8": "1",
                     f"POISON_RATE_{malicious_id}": str(run.poison_rate)}
         self.compose = COMPOSE + ["--env-file", str(run.env_file)] + ALL_PROFILES
@@ -97,13 +98,18 @@ class Stack:
             self.sh(self.compose + ["up", "-d", "capture"])
         self.wait_for_superlink()
         if self.run.secure:
-            for client_id in self.client_ids:
-                self.sh([FLWR, "supernode", "register", str(PROJECT_ROOT / "keys" / f"node_{client_id}.pub"), "tls"])
+            self.node_ids = {client_id: self.register(PROJECT_ROOT / "keys" / f"node_{client_id}.pub") for client_id in self.client_ids}
         self.sh(self.compose + ["up", "-d"] + [f"supernode-{i}" for i in self.client_ids])
         if self.run.secure:
             self.wait_for_nodes()
         else:
             time.sleep(10)
+
+    def register(self, public_key: Path) -> int:
+        reply = json.loads(self.sh([FLWR, "supernode", "register", str(public_key), "tls", "--format", "json"]).stdout)
+        if not reply.get("success"):
+            raise RuntimeError(f"Registering {public_key.name} failed: {reply}")
+        return int(reply["node-id"])
 
     def wait_for_nodes(self, timeout: float = 120) -> None:
         deadline = time.monotonic() + timeout
