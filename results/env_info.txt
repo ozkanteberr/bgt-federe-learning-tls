@@ -1,0 +1,22 @@
+OS: Windows-11-10.0.26300-SP0
+CPU: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz
+Logical cores: 8
+RAM: 15.8 GB
+Python: 3.12.2
+Torch device: cpu
+
+Packages:
+  flwr==1.26.1
+  torch==2.9.1
+  numpy==2.3.5
+  pandas==2.3.3
+  scikit-learn==1.7.2
+  matplotlib==3.10.7
+  pyyaml==6.0.3
+  grpcio==1.86.0
+  cryptography==44.0.3
+
+Tools:
+  docker: Docker version 29.1.2, build 890dcca
+  openssl: OpenSSL 3.2.1 30 Jan 2024 (Library: OpenSSL 3.2.1 30 Jan 2024)
+  tshark: not found
