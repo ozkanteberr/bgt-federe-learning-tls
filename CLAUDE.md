@@ -1,0 +1,58 @@
+# CLAUDE.md — Proje bağlamı
+
+KTÜ Bilgisayar Güvenliği dönem ödevi: CICIoT2023 üzerinde federe MLP saldırı tespiti, TLS, SuperNode kimlik doğrulaması, label-flipping zehirleme ve savunma. Tam isterler ve yol planı: `YOL_PLANI.md`.
+
+## Çalışma kuralları
+- Commit mesajları İngilizce, tercihen tek cümle (en fazla iki).
+- Her commit tek bir iş yapar; dosyalar atomik ve tek sorumluluklu.
+- Gereksiz yorum satırı yok; isimler kendini açıklasın.
+- Her görev sonunda kullanıcıya Türkçe kısa bilgi ver: ne bitti, sırada ne var.
+- Özel anahtar, sertifika, veri ve `.pt` dosyaları asla commit'lenmez (`.gitignore`).
+
+## Sabit deney koşulları
+- Ortak örneklem 50.000 kayıt (25k benign / 25k attack), kullanıcı paylaşacak → `data/raw/common_sample.csv`.
+- Ortak yapılandırma dosyası (ölçekleme parametreleri dahil) kullanıcıdan gelecek; `config/common.yaml` içindeki `scaler.mean/scale` buradan doldurulacak, yeniden hesaplanmayacak.
+- Seed 42; bölme 80/10/10 (stratified), istemcilere bölmeden ÖNCE yapılır. Val/test yalnızca sunucuda.
+- MLP: in → 64 → 32 → 1, ReLU, BCEWithLogitsLoss, Adam lr=0.001, batch 128. Merkezi: 10 epoch. FL: 10 tur, 1 yerel epoch.
+- Pozitif sınıf = Saldırı (1). Metrikler: Accuracy, Precision, Attack Recall, F1, FPR, karışıklık matrisi.
+- E3–E6 seed 42/43/44 → ortalama ± std.
+- Non-IID istemci normal oranları: %20/%40/%60/%80.
+- Kötü niyetli istemci: partition-id 1; eğitim verisindeki attack etiketlerinin %30/%60/%100'ü → 0.
+
+## Deney matrisi
+E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID TLS + zehirleme (3 oran) · E6 E5 + savunma. E3–E6'da TLS + SuperNode auth açık.
+
+## Flower 1.26.1 — kaynak koddan doğrulanmış bilgiler
+- Importlar: `from flwr.app import ArrayRecord, ConfigRecord, Context, Message, MetricRecord, RecordDict`, `from flwr.clientapp import ClientApp`, `from flwr.serverapp import Grid, ServerApp`, `from flwr.serverapp.strategy import FedAvg, FedMedian, FedTrimmedAvg`.
+- ClientApp: `@app.train()` / `@app.evaluate()` → `def f(msg: Message, context: Context)`; ağırlıklar `msg.content["arrays"].to_torch_state_dict()`; dönüş `Message(content=RecordDict({"arrays": ArrayRecord(sd), "metrics": MetricRecord({... "num-examples": n})}), reply_to=msg)`.
+- ServerApp: `@app.main()` → `def main(grid: Grid, context: Context)`; `strategy.start(grid=, initial_arrays=, num_rounds=, train_config=, evaluate_fn=)`; `evaluate_fn(server_round: int, arrays: ArrayRecord) -> MetricRecord | None` (tur 0 = başlangıç).
+- `FedAvg(fraction_train=1.0, fraction_evaluate=..., min_train_nodes=, min_evaluate_nodes=, min_available_nodes=, weighted_by_key="num-examples")`. `fraction_evaluate=0.0` → istemci tarafı değerlendirme atlanır (merkezi değerlendirme kullanacağız).
+- Özel strateji: `FedAvg` alt sınıfı, `aggregate_train(self, server_round, replies)` ve `configure_train(self, server_round, arrays, config, grid)` override edilebilir (norm clipping için global ağırlığı `configure_train`'de sakla).
+- `Result`: `arrays`, `train_metrics_clientapp`, `evaluate_metrics_serverapp`.
+- Portlar: Fleet 9092 (SuperNode→SuperLink), Control 9093 (flwr CLI), ServerAppIo 9091.
+- SuperLink: `flower-superlink --ssl-ca-certfile ca.crt --ssl-certfile server.pem --ssl-keyfile server.key --enable-supernode-auth --database <db>` (auth yalnızca TLS ile çalışır; şifresiz: `--insecure`).
+- SuperNode: `flower-supernode --root-certificates ca.crt --auth-supernode-private-key <key> --superlink superlink:9092 --node-config 'partition-id=1 data-dir="/app/data/processed"'`.
+- Düğüm anahtarı: EC SECP384R1; özel anahtar OpenSSH PEM, açık anahtar OpenSSH formatı (`examples/flower-authentication/generate_creds.py` ile aynı).
+- CLI: `flwr supernode register <pub> <conn>`, `flwr supernode list <conn>`, `flwr supernode unregister <node-id> <conn>` (kalıcı). `flwr run . <conn> --run-config <toml> --stream`.
+- CLI bağlantı dosyası: `$FLWR_HOME/config.toml` → `[superlink] default="..."`, `[superlink.<ad>] address="superlink:9093"`, `root-certificates="..."` veya `insecure=true`.
+- FAB paketleme `.gitignore`'a uyar; bağımlılıklar SuperLink/SuperNode ortamında önceden kurulu olmalı.
+- Sunucu sertifikası SAN: `superlink`, `localhost`, `127.0.0.1`.
+
+## Mimari kararlar
+- Paket adı `fedids`; Flower bileşenleri `fedids.fl.server_app:app`, `fedids.fl.client_app:app`.
+- Deney anahtarları run-config'te (`experiment`, `seed`, `partition-scheme`, `aggregation`, `clip-norm`, `data-dir`, `output-dir`); hepsi `pyproject.toml` içinde tanımlı olmalı.
+- Zehirleme oranı saldırgan istemcinin `--node-config` değerinde (`poison-rate`), sunucu tarafından gönderilmez — tehdit modeli gereği saldırgan istemci kendi verisini kontrol eder.
+- İstemci verisi: `{data-dir}/{scheme}/client_{pid}.npz`; val/test yalnızca sunucu konteynerine mount edilir.
+- Savunma: birincil `FedMedian` (4 istemci, ≤1 kötü niyetli; Krum için n > 2f+2 sağlanmıyor), ikincil norm clipping.
+- Dağıtım: tek Docker imajı (python:3.12-slim + pinned deps + openssl), compose ile 1 superlink + 4 supernode + CLI konteyneri; E2 için ayrı insecure compose; yakalama `network_mode: service:superlink` ile tshark.
+- Deney yürütücüsü host'ta yalnızca stdlib Python ile docker compose çağırır (Windows uyumlu).
+
+## Durum
+- [x] Görev 1: repo iskeleti, pinned pyproject, `config/common.yaml`, `fedids/config.py`
+- [ ] Görev 2: `fedids/data/split.py`, `partition.py` (+ miktar/oran tablosu), `poison.py`, pytest testleri
+- [ ] Görev 3: `model.py`, `metrics.py`, eğitim döngüsü, `centralized.py` (E1)
+- [ ] Görev 4: Flower ClientApp/ServerApp, merkezi değerlendirme, FedMedian + norm clipping
+- [ ] Görev 5: sertifika/rogue CA/düğüm anahtarı üretimi, Dockerfile, compose (TLS+auth / insecure), yakalama
+- [ ] Görev 6: deney yürütücüsü, auth testleri (4 pozitif / 3 negatif), pcap analizi, sonuç derleme/grafikler, env bilgisi, README
+- Bekleyen: ortak veri seti + yapılandırma dosyası, dersin Flower sürümü (varsayılan 1.26.1), Docker Desktop durumu.
+- Not: kullanıcının bilgisayarında disk alanı az; Docker imajlarını CPU-only torch ile küçük tut.
