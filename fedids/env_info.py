@@ -6,7 +6,7 @@ import sys
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from fedids.config import resolve
+from fedids.config import project_path
 
 PACKAGES = ["flwr", "torch", "numpy", "pandas", "scikit-learn", "matplotlib", "pyyaml", "grpcio", "cryptography"]
 TOOLS = [["docker", "--version"], ["openssl", "version"], ["tshark", "--version"]]
@@ -82,7 +82,7 @@ def collect() -> list[str]:
 
 
 def main() -> None:
-    out = resolve("results/env_info.txt")
+    out = project_path("results_dir") / "env_info.txt"
     out.parent.mkdir(parents=True, exist_ok=True)
     text = "\n".join(collect()) + "\n"
     out.write_text(text, encoding="utf-8")
