@@ -37,6 +37,6 @@ seed = 42
 num-server-rounds = 0
 partition-scheme = "iid"
 aggregation = "fedavg"
-clip-norm = 1.0
+clip-norm = 0.0
 package-dir = "data/raw/FL_TLS_Ortak_Veri_v1"
 output-dir = "results"

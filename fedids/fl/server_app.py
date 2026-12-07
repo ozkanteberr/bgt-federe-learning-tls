@@ -51,11 +51,13 @@ def write_csv(rows: list[dict], path: Path) -> None:
         writer.writerows(rows)
 
 
-def save_outputs(out_dir: Path, summary: dict, evaluator: CentralEvaluator, norm_log: list[dict]) -> None:
+def save_outputs(out_dir: Path, summary: dict, evaluator: CentralEvaluator, strategy) -> None:
     (out_dir / "metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     write_csv(evaluator.history, out_dir / "history.csv")
-    if norm_log:
-        write_csv(norm_log, out_dir / "update_norms.csv")
+    if strategy.norm_log:
+        write_csv(strategy.norm_log, out_dir / "update_norms.csv")
+    if getattr(strategy, "clip_log", None):
+        write_csv(strategy.clip_log, out_dir / "clip_thresholds.csv")
     rounds = [row["round"] for row in evaluator.history]
     title = f"{summary['experiment']} {summary['run_name']} (seed {summary['seed']})".replace("  ", " ")
     plot_curves(rounds, {f"test {m}": [row[f"test_{m}"] for row in evaluator.history] for m in ("f1", "attack_recall", "fpr")},
@@ -97,9 +99,9 @@ def main(grid: Grid, context: Context) -> None:
     summary = {
         "experiment": run["experiment"], "run_name": run["run-name"], "seed": seed, "rounds": rounds,
         "partition_scheme": run["partition-scheme"], "aggregation": run["aggregation"],
-        "clip_norm": float(run["clip-norm"]) if run["aggregation"] == "clip" else None,
+        "clip_norm": (float(run["clip-norm"]) or "round-median") if run["aggregation"] == "clip" else None,
         "training_settings": training_settings, "wall_seconds": elapsed,
         "val": evaluator.latest["val"], "test": evaluator.latest["test"],
     }
-    save_outputs(out_dir, summary, evaluator, strategy.norm_log)
+    save_outputs(out_dir, summary, evaluator, strategy)
     log(INFO, "Results written to %s", out_dir)

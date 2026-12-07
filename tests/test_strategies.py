@@ -70,3 +70,9 @@ def test_norm_log_records_every_client():
 def test_unknown_aggregation_is_rejected():
     with pytest.raises(ValueError):
         build_strategy("krum", 1.0, num_clients=4)
+
+
+def test_adaptive_clipping_caps_updates_at_the_round_median_norm():
+    _, strategy = aggregate("clip", honest_and_malicious_replies(), clip_norm=0.0)
+    norms = sorted(r["update_norm"] for r in strategy.norm_log)
+    assert strategy.clip_log == [{"round": 1, "threshold": pytest.approx((norms[1] + norms[2]) / 2), "clipped": 1}]
