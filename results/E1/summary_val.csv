@@ -1,0 +1,2 @@
+run,split,seeds,accuracy_mean,accuracy_std,precision_mean,precision_std,attack_recall_mean,attack_recall_std,f1_mean,f1_std,fpr_mean,fpr_std
+E1,val,42 43 44,0.9870666666666666,0.0002309401076758249,1.0,0.0,0.9741333333333334,0.00046188021535171385,0.9868971668597064,0.00023706370984742048,0.0,0.0

@@ -1,0 +1,39 @@
+{
+  "experiment": "E1",
+  "seed": 43,
+  "settings": {
+    "experiment": "E1",
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "batch_size": 128,
+    "epochs": 10,
+    "seed": 42
+  },
+  "input_dim": 39,
+  "parameters": 4673,
+  "train_seconds": 9.241179900000134,
+  "val": {
+    "loss": 0.05247298628091812,
+    "accuracy": 0.9872,
+    "precision": 1.0,
+    "attack_recall": 0.9744,
+    "f1": 0.9870340356564019,
+    "fpr": 0.0,
+    "tn": 2500,
+    "fp": 0,
+    "fn": 64,
+    "tp": 2436
+  },
+  "test": {
+    "loss": 0.03896845877170563,
+    "accuracy": 0.99,
+    "precision": 0.9983726606997559,
+    "attack_recall": 0.9816,
+    "f1": 0.9899152884227512,
+    "fpr": 0.0016,
+    "tn": 2496,
+    "fp": 4,
+    "fn": 46,
+    "tp": 2454
+  }
+}
