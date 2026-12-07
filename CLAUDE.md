@@ -44,7 +44,8 @@ E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID
 - Paket adı `fedids`; Flower bileşenleri `fedids.fl.server_app:app`, `fedids.fl.client_app:app`.
 - Deney anahtarları run-config'te (`experiment`, `seed`, `partition-scheme`, `aggregation`, `clip-norm`, `data-dir`, `output-dir`); hepsi `pyproject.toml` içinde tanımlı olmalı.
 - Zehirleme oranı saldırgan istemcinin `--node-config` değerinde (`poison-rate`), sunucu tarafından gönderilmez — tehdit modeli gereği saldırgan istemci kendi verisini kontrol eder.
-- İstemci verisi: `{data-dir}/{scheme}/client_{pid}.npz`; val/test yalnızca sunucu konteynerine mount edilir.
+- İstemci verisi: `python -m fedids.data.partition` → `data/processed/seed_{seed}/{iid,noniid}/client_{id}.npz` (X ölçeklenmiş, y, ids) + `results/partitions.csv` tablosu. Val/test sunucu tarafında `DataPackage.load()` ile paketten okunur; istemci konteynerine yalnızca kendi npz dosyası mount edilir.
+- Veri API: `fedids.data.dataset.DataPackage` (open/verify_integrity/load/features/client_ids/positive_class), `fedids.data.partition`, `fedids.data.poison.flip_attack_labels(y, rate, positive_class, seed)`. Proje yolları `config/common.yaml` (`data_package`, `processed_dir`, `results_dir`) → `fedids.config.project_path(key)`. Testler: `python -m pytest`.
 - Savunma: birincil `FedMedian` (4 istemci, ≤1 kötü niyetli; Krum için n > 2f+2 sağlanmıyor), ikincil norm clipping.
 - Dağıtım: tek Docker imajı (python:3.12-slim + pinned deps + openssl), compose ile 1 superlink + 4 supernode + CLI konteyneri; E2 için ayrı insecure compose; yakalama `network_mode: service:superlink` ile tshark.
 - Deney yürütücüsü host'ta yalnızca stdlib Python ile docker compose çağırır (Windows uyumlu).
@@ -53,7 +54,7 @@ E1 merkezi · E2 IID şifresiz (izole) · E3 IID TLS · E4 Non-IID TLS · E5 IID
 - [x] Görev 1: repo iskeleti, pinned pyproject, `config/common.yaml`, `fedids/config.py`
 - [x] Ortam: `C:\Python312` ile `.venv` (`pip install -e ".[dev]"`), kilit `requirements.lock` (pip freeze), `python -m fedids.env_info` → `results/env_info.txt`. tshark/Wireshark henüz kurulu değil.
 - [x] Veri paketi `data/raw` altına yerleştirildi, SHA-256 doğrulandı.
-- [ ] Görev 2: `fedids/data/dataset.py` (JSON tabanlı yükleyici), `common.yaml` sadeleştirme, `partition.py` (+ miktar/oran tablosu), `poison.py`, pytest testleri
+- [x] Görev 2: `dataset.py` (hocanın yükleyicisiyle bit-bit aynı çıktı), `common.yaml` sadeleştirme, `partition.py` + tablo, `poison.py`, 18 pytest testi
 - [ ] Görev 3: `model.py`, `metrics.py`, eğitim döngüsü, `centralized.py` (E1)
 - [ ] Görev 4: Flower ClientApp/ServerApp, merkezi değerlendirme, FedMedian + norm clipping
 - [ ] Görev 5: sertifika/rogue CA/düğüm anahtarı üretimi, Dockerfile, compose (TLS+auth / insecure), yakalama
