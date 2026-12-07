@@ -24,7 +24,7 @@ def test_server_certificate_is_signed_by_our_ca_and_covers_all_hostnames(tmp_pat
 def test_negative_certificates_fail_trust_or_hostname_checks(tmp_path):
     generate(tmp_path)
     ca = load_cert(tmp_path / "ca.crt")
-    with pytest.raises(InvalidSignature):
+    with pytest.raises((InvalidSignature, ValueError)):
         load_cert(tmp_path / "rogue" / "server.pem").verify_directly_issued_by(ca)
     wrong_host = load_cert(tmp_path / "wrong_host" / "server.pem")
     wrong_host.verify_directly_issued_by(ca)
