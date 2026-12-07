@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fedids"
+version = "1.0.0"
+description = "Federated MLP intrusion detection on CICIoT2023 with TLS and SuperNode authentication"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "flwr==1.26.1",
+    "torch==2.9.1",
+    "numpy==2.3.5",
+    "pandas==2.3.3",
+    "scikit-learn==1.7.2",
+    "matplotlib==3.10.7",
+    "pyyaml==6.0.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["fedids"]
+
+[tool.flwr.app]
+publisher = "ktu-bgt"
+
+[tool.flwr.app.components]
+serverapp = "fedids.fl.server_app:app"
+clientapp = "fedids.fl.client_app:app"
+
+[tool.flwr.app.config]
+experiment = "E3"
+seed = 42
+num-server-rounds = 10
+local-epochs = 1
+learning-rate = 0.001
+batch-size = 128
+partition-scheme = "iid"
+aggregation = "fedavg"
+clip-norm = 1.0
+data-dir = "/app/data/processed"
+output-dir = "/app/results/runs"
