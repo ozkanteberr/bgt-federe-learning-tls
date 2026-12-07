@@ -5,10 +5,12 @@ from pathlib import Path
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from fedids.config import resolve
+from fedids.config import project_path, resolve
+from fedids.data.dataset import DataPackage
 
-AUTHORIZED_NODES = [1, 2, 3, 4]
-UNREGISTERED_NODE = 5
+
+def unregistered_node(client_ids: list[int]) -> int:
+    return max(client_ids) + 1
 
 
 def write_node_keypair(out_dir: Path, node: int) -> None:
@@ -22,11 +24,12 @@ def write_node_keypair(out_dir: Path, node: int) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create one EC key pair per SuperNode (4 authorized + 1 unregistered).")
+    parser = argparse.ArgumentParser(description="Create one EC key pair per SuperNode (every client in the shared config + one unregistered).")
     parser.add_argument("--out", type=Path, default=resolve("keys"))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    for node in [*AUTHORIZED_NODES, UNREGISTERED_NODE]:
+    client_ids = DataPackage.open(project_path("data_package")).client_ids
+    for node in [*client_ids, unregistered_node(client_ids)]:
         write_node_keypair(args.out, node)
         print(f"node_{node} / node_{node}.pub")
 
