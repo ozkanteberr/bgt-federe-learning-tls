@@ -205,6 +205,35 @@ def plot_update_norms(results: Path, out: Path, malicious_id: int) -> None:
     plt.close(fig)
 
 
+def mean_confusion(run_dir: Path, split: str = "test") -> np.ndarray:
+    seeds = per_seed(run_dir).values()
+    return np.mean([[[m[split]["tn"], m[split]["fp"]], [m[split]["fn"], m[split]["tp"]]] for m in seeds], axis=0)
+
+
+def plot_confusion_matrices(results: Path, out: Path) -> None:
+    runs = run_dirs(results)
+    columns = 5
+    rows = -(-len(runs) // columns)
+    fig, axes = plt.subplots(rows, columns, figsize=(2.6 * columns, 2.5 * rows), squeeze=False)
+    for ax in axes.flat[len(runs):]:
+        ax.axis("off")
+    for ax, run_dir in zip(axes.flat, runs):
+        matrix = mean_confusion(run_dir)
+        ax.imshow(np.log1p(matrix), cmap="Blues", vmin=0, vmax=np.log1p(matrix.sum() / 2))
+        for i in range(2):
+            for j in range(2):
+                color = "white" if matrix[i][j] > 100 else "#1f2328"
+                ax.text(j, i, f"{matrix[i][j]:,.1f}".removesuffix(".0"), ha="center", va="center", color=color, fontsize=10)
+        ax.set_xticks([0, 1], labels=["Normal", "Attack"], fontsize=8)
+        ax.set_yticks([0, 1], labels=["Normal", "Attack"], fontsize=8)
+        ax.set_title(label(results, run_dir), fontsize=10)
+    fig.supxlabel("Predicted", fontsize=10)
+    fig.supylabel("Actual", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(out / "confusion_matrices.png", dpi=150)
+    plt.close(fig)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compile all experiment results into tables and figures.")
     parser.add_argument("--results", type=Path, default=project_path("results_dir"))
@@ -224,6 +253,7 @@ def main() -> None:
     plot_learning_curves(results, out)
     plot_poisoning(results, out)
     plot_update_norms(results, out, malicious_id)
+    plot_confusion_matrices(results, out)
     print(f"Wrote {results / 'summary.md'} and figures in {out}")
 
 

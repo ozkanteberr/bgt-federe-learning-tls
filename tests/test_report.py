@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from fedids.report import comparison_plan, markdown, paired_comparison, plot_learning_curves, plot_poisoning, summary_rows
+from fedids.report import (comparison_plan, markdown, mean_confusion, paired_comparison, plot_confusion_matrices,
+                           plot_learning_curves, plot_poisoning, summary_rows)
 
 SEEDS = (42, 43, 44)
 
@@ -12,7 +13,8 @@ def write_run(results, run, recalls, wall=60.0):
     for seed, recall in zip(SEEDS, recalls):
         seed_dir = results / run / f"seed_{seed}"
         seed_dir.mkdir(parents=True)
-        test = {"accuracy": 0.99, "precision": 0.99, "attack_recall": recall, "f1": recall, "fpr": 0.01, "loss": 1 - recall}
+        test = {"accuracy": 0.99, "precision": 0.99, "attack_recall": recall, "f1": recall, "fpr": 0.01, "loss": 1 - recall,
+                "tn": 99, "fp": 1, "fn": round(100 * (1 - recall)), "tp": round(100 * recall)}
         (seed_dir / "metrics.json").write_text(json.dumps({"seed": seed, "wall_seconds": wall, "test": test}), encoding="utf-8")
         with open(seed_dir / "history.csv", "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=["round", "test_f1", "test_attack_recall", "test_fpr"])
@@ -48,3 +50,9 @@ def test_markdown_and_figures_are_written(results):
     plot_learning_curves(results, results)
     plot_poisoning(results, results)
     assert (results / "learning_curves.png").exists() and (results / "poisoning_defense.png").exists()
+
+
+def test_confusion_matrix_is_averaged_over_seeds(results):
+    assert mean_confusion(results / "E5/flip30").tolist() == [[99, 1], [pytest.approx(9.67, abs=0.01), pytest.approx(90.33, abs=0.01)]]
+    plot_confusion_matrices(results, results)
+    assert (results / "confusion_matrices.png").exists()
