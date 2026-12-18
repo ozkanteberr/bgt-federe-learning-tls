@@ -1,6 +1,7 @@
 """Summarise a SuperLink capture: bytes on the wire, TLS handshake facts and leaked plaintext."""
 
 import argparse
+import ipaddress
 import json
 import re
 import struct
@@ -66,7 +67,7 @@ def tcp_segment(linktype: int, frame: bytes):
 
 def reassemble(path: Path, server_port: int):
     segments = defaultdict(dict)
-    wire_bytes = packet_count = 0
+    directions = {direction: Counter() for direction in ("to_server", "from_server")}
     for linktype, frame in read_packets(path):
         parsed = tcp_segment(linktype, frame)
         if parsed is None:
@@ -74,15 +75,21 @@ def reassemble(path: Path, server_port: int):
         flow, seq, payload = parsed
         if server_port not in (flow[1], flow[3]):
             continue
-        packet_count += 1
-        wire_bytes += len(frame)
+        direction = directions["to_server" if flow[3] == server_port else "from_server"]
+        direction["packets"] += 1
+        direction["wire_bytes"] += len(frame)
+        direction["payload_bytes"] += len(payload)
         if payload:
             segments[flow].setdefault(seq, payload)
     streams = {
         flow: b"".join(chunks[seq] for seq in sorted(chunks))
         for flow, chunks in segments.items()
     }
-    return streams, packet_count, wire_bytes
+    return streams, {direction: dict(counts) for direction, counts in directions.items()}
+
+
+def endpoint(address: bytes, port: int) -> str:
+    return f"{ipaddress.ip_address(address)}:{port}"
 
 
 def tls_records(stream: bytes):
@@ -130,7 +137,9 @@ def client_hello_sni(body: bytes) -> str | None:
 
 
 def summarize(path: Path, server_port: int = 8000) -> dict:
-    streams, packet_count, wire_bytes = reassemble(path, server_port)
+    streams, directions = reassemble(path, server_port)
+    servers = {endpoint(*flow[2:]) for flow in streams if flow[3] == server_port}
+    clients = {str(ipaddress.ip_address(flow[0])) for flow in streams if flow[3] == server_port}
     record_counts = Counter()
     handshakes = Counter()
     server_names = Counter()
@@ -151,8 +160,11 @@ def summarize(path: Path, server_port: int = 8000) -> dict:
                 server_names[client_hello_sni(body)] += 1
     return {
         "capture": path.name,
-        "tcp_packets": packet_count,
-        "wire_bytes": wire_bytes,
+        "tcp_packets": sum(d.get("packets", 0) for d in directions.values()),
+        "wire_bytes": sum(d.get("wire_bytes", 0) for d in directions.values()),
+        "directions": directions,
+        "server_endpoints": sorted(servers),
+        "client_addresses": sorted(clients),
         "tcp_payload_bytes": sum(len(s) for s in streams.values()),
         "tls_records": dict(record_counts),
         "tls_application_data_bytes": encrypted_bytes,

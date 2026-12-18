@@ -52,3 +52,20 @@ def test_tls_server_hello_reports_version_and_cipher(tmp_path):
     ]
     assert report["tls_application_data_bytes"] == 4
     assert sum(report["plaintext_markers"].values()) == 0
+
+
+def test_traffic_is_split_by_direction_with_endpoints(tmp_path):
+    request, reply = b"x" * 10, b"y" * 30
+    frames = [
+        sll2_tcp_frame(CLIENT, 40000, SERVER, 8000, 1, request),
+        sll2_tcp_frame(SERVER, 8000, CLIENT, 40000, 1, reply),
+    ]
+    write_pcap(tmp_path / "split.pcap", frames)
+
+    report = summarize(tmp_path / "split.pcap")
+
+    assert report["directions"]["to_server"]["payload_bytes"] == 10
+    assert report["directions"]["from_server"]["payload_bytes"] == 30
+    assert report["wire_bytes"] == sum(len(frame) for frame in frames)
+    assert report["server_endpoints"] == ["10.0.0.2:8000"]
+    assert report["client_addresses"] == ["10.0.0.3"]
