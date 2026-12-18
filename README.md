@@ -7,7 +7,7 @@ KTÜ Bilgisayar Güvenliği Temelleri dönem ödevi. CICIoT2023 ortak veri paket
 - TLS 1.3 (kendi CA'mız) ve CLI ile yönetilen **SuperNode kimlik doğrulaması** (EC P-384 anahtar çiftleri),
 - 1 numaralı istemcide **label-flipping zehirleme** (%30/%60/%100) ve **savunma** (koordinat medyanı, tur medyanı normuna göre kırpma).
 
-Sonuç tabloları: [`results/summary.md`](results/summary.md) · şekiller: `results/figures/` · güvenlik kanıtları: `evidence/`.
+PDF rapor: [`report/rapor.pdf`](report/rapor.pdf) (kaynağı `report/rapor.html`; yeniden üretmek için `python report/build_pdf.py`, Edge veya Chrome gerekir) · sonuç tabloları: [`results/summary.md`](results/summary.md) · şekiller: `results/figures/` · güvenlik kanıtları: `evidence/`.
 
 ## Gereksinimler
 
@@ -201,6 +201,7 @@ fedids/
   model.py, training.py, metrics.py, plots.py, centralized.py (E1), runner.py (E2–E6), report.py, summary.py, env_info.py
 docker/        Dockerfile (CPU torch), compose.yml, tls.env, insecure.env
 config/        common.yaml (paket, işlenmiş veri ve sonuç yolları)
+report/        rapor.html (PDF raporun kaynağı), build_pdf.py, rapor.pdf
 tests/         pytest
 ```
 
