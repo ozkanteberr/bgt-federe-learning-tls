@@ -1,5 +1,6 @@
 {
   "connection": "tls",
   "poison_rate": 1.0,
-  "flwr_run_seconds": 163.81166780000058
+  "attack_scale": 1.0,
+  "flwr_run_seconds": 181.6694752000003
 }

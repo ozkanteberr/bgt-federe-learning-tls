@@ -1,7 +1,8 @@
 {
   "connection": "tls",
   "poison_rate": 0.0,
-  "flwr_run_seconds": 147.01148309999917,
+  "attack_scale": 1.0,
+  "flwr_run_seconds": 151.68972930000018,
   "traffic": {
     "capture": "E3_iid_seed43.pcap",
     "tcp_packets": 18306,

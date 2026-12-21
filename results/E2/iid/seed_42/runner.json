@@ -1,7 +1,8 @@
 {
   "connection": "local",
   "poison_rate": 0.0,
-  "flwr_run_seconds": 154.29660899999726,
+  "attack_scale": 1.0,
+  "flwr_run_seconds": 178.22339409999995,
   "traffic": {
     "capture": "E2_iid_seed42.pcap",
     "tcp_packets": 18013,

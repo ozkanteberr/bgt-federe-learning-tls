@@ -11,7 +11,7 @@
     "batch-size": 128,
     "local-epochs": 1
   },
-  "wall_seconds": 122.99202964199958,
+  "wall_seconds": 187.67955994800013,
   "val": {
     "loss": 0.055024512112140656,
     "accuracy": 0.9868,
@@ -25,7 +25,7 @@
     "tp": 2434
   },
   "test": {
-    "loss": 0.04090886190533638,
+    "loss": 0.04090886563062668,
     "accuracy": 0.9904,
     "precision": 0.999185667752443,
     "attack_recall": 0.9816,
