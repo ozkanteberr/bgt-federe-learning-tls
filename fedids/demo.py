@@ -7,6 +7,7 @@ demo waits for Enter between steps.
 import argparse
 import json
 import subprocess
+import sys
 import time
 
 from fedids.config import PROJECT_ROOT, project_path
@@ -75,7 +76,7 @@ class Demo:
         output_dir = "results/_demo"
         config = run_config_string(self.stack.run, self.args.seed, self.args.rounds, output_dir)
         self.step(f"Federated training: {self.args.rounds} rounds, {self.args.aggregation}, client 1 poison rate {self.args.poison_rate}",
-                  f'flwr run . tls --stream --run-config "{config}"')
+                  f"flwr run . tls --stream --run-config '{config}'")
         subprocess.run([FLWR, "run", str(PROJECT_ROOT), "tls", "--stream", "--run-config", config],
                        cwd=PROJECT_ROOT, env=self.stack.env, timeout=1800)
         metrics = PROJECT_ROOT / output_dir / "DEMO" / self.args.name / f"seed_{self.args.seed}" / "metrics.json"
@@ -143,6 +144,7 @@ def main() -> None:
     parser.add_argument("--capture", action="store_true", help="Record the run with tcpdump and summarise it afterwards")
     parser.add_argument("--skip-training", action="store_true")
     parser.add_argument("--pause", action="store_true", help="Wait for Enter before every step")
+    sys.stdout.reconfigure(line_buffering=True)  # keep step headers in order with the streamed training output
     Demo(parser.parse_args()).run()
 
 
