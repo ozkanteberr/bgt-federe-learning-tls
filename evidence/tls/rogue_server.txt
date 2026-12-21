@@ -1,0 +1,37 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            4f:b5:25:5c:30:33:66:c8:56:a7:5b:41:d9:24:9b:45:40:6d:39:f9
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: O=KTU BGT FedIDS, CN=Rogue CA
+        Validity
+            Not Before: Dec  7 13:59:42 2026 GMT
+            Not After : Dec  7 13:59:42 2027 GMT
+        Subject: O=KTU BGT FedIDS, CN=superlink
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:67:a3:af:c5:28:e5:83:d4:f7:62:f8:51:4f:ee:
+                    80:7a:88:d6:11:c6:21:18:1c:be:43:bf:f5:2f:ec:
+                    05:ff:bc:db:47:ad:d2:93:23:3a:72:a4:a0:49:6e:
+                    51:20:b8:78:53:7c:d1:a9:c4:31:c9:8e:2e:bd:ac:
+                    87:cc:e0:f9:50
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Subject Alternative Name: 
+                DNS:superlink, DNS:localhost, IP Address:127.0.0.1
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication
+            X509v3 Authority Key Identifier: 
+                B9:6D:31:71:77:EB:28:ED:0C:C8:DA:DC:B2:86:E1:91:4F:98:ED:BC
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:45:02:20:29:84:5d:96:f8:5c:5c:94:42:8e:58:85:6d:d7:
+        94:0a:d7:40:a0:dc:28:a2:73:c0:1c:3a:91:c4:99:d5:bc:87:
+        02:21:00:f1:79:c2:ab:36:74:b3:07:89:06:c2:c0:8e:48:ca:
+        3a:5a:da:6e:b1:cc:47:39:ae:cd:1f:a3:8a:32:97:e1:b3

@@ -1,0 +1,7 @@
+$ openssl verify -CAfile certificates/ca.crt certificates/server.pem
+C:\Users\asus\Desktop\KTU-4TH-GRADE\bgt-donem-odevi\certificates\server.pem: OK
+
+$ openssl verify -CAfile certificates/ca.crt certificates/rogue/server.pem
+O=KTU BGT FedIDS, CN=superlink
+error 20 at 0 depth lookup: unable to get local issuer certificate
+error C:\Users\asus\Desktop\KTU-4TH-GRADE\bgt-donem-odevi\certificates\rogue\server.pem: verification failed

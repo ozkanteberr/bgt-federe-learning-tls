@@ -1,0 +1,136 @@
+{
+  "certificates": {
+    "lab_ca": {
+      "file": "certificates/ca.crt",
+      "subject": "CN=FedIDS Root CA,O=KTU BGT FedIDS",
+      "issuer": "CN=FedIDS Root CA,O=KTU BGT FedIDS",
+      "self_signed": true,
+      "serial": "0x3e1358ee8c95cdf9b4ccf2f2389103a084af14a7",
+      "not_before": "2026-12-07T13:59:42+00:00",
+      "not_after": "2027-12-07T13:59:42+00:00",
+      "public_key": "EC secp256r1",
+      "signature_algorithm": "sha256",
+      "is_ca": true,
+      "subject_alt_names": [],
+      "extended_key_usage": [],
+      "sha256_fingerprint": "815f3e298b965d0f0ccf9e392483c721cf316f08be176e5a967f7d024694d7a9"
+    },
+    "superlink_server": {
+      "file": "certificates/server.pem",
+      "subject": "CN=superlink,O=KTU BGT FedIDS",
+      "issuer": "CN=FedIDS Root CA,O=KTU BGT FedIDS",
+      "self_signed": false,
+      "serial": "0x69418f2873b4fd8b520eff6cab8a39f4a1151767",
+      "not_before": "2026-12-07T13:59:42+00:00",
+      "not_after": "2027-12-07T13:59:42+00:00",
+      "public_key": "EC secp256r1",
+      "signature_algorithm": "sha256",
+      "is_ca": false,
+      "subject_alt_names": [
+        "superlink",
+        "localhost",
+        "127.0.0.1"
+      ],
+      "extended_key_usage": [
+        "serverAuth"
+      ],
+      "sha256_fingerprint": "e5b905b8066cf916269cf28b6b28d4676e2d45b8dec28471754a7da260282869"
+    },
+    "rogue_ca": {
+      "file": "certificates/rogue/ca.crt",
+      "subject": "CN=Rogue CA,O=KTU BGT FedIDS",
+      "issuer": "CN=Rogue CA,O=KTU BGT FedIDS",
+      "self_signed": true,
+      "serial": "0x5b60a9302ccb98aea6e44587fabf71add021856f",
+      "not_before": "2026-12-07T13:59:42+00:00",
+      "not_after": "2027-12-07T13:59:42+00:00",
+      "public_key": "EC secp256r1",
+      "signature_algorithm": "sha256",
+      "is_ca": true,
+      "subject_alt_names": [],
+      "extended_key_usage": [],
+      "sha256_fingerprint": "9a903456e64ba39992b9adeda8998b01e0d1da14ec4914c6ebe4a3abafbd95d4"
+    },
+    "rogue_server": {
+      "file": "certificates/rogue/server.pem",
+      "subject": "CN=superlink,O=KTU BGT FedIDS",
+      "issuer": "CN=Rogue CA,O=KTU BGT FedIDS",
+      "self_signed": false,
+      "serial": "0x4fb5255c303366c856a75b41d9249b45406d39f9",
+      "not_before": "2026-12-07T13:59:42+00:00",
+      "not_after": "2027-12-07T13:59:42+00:00",
+      "public_key": "EC secp256r1",
+      "signature_algorithm": "sha256",
+      "is_ca": false,
+      "subject_alt_names": [
+        "superlink",
+        "localhost",
+        "127.0.0.1"
+      ],
+      "extended_key_usage": [
+        "serverAuth"
+      ],
+      "sha256_fingerprint": "bfc9359c65d5baff1e50c23388a2eb3f40e0cd2d9dbe522b2667c911b29713af"
+    },
+    "wrong_host_server": {
+      "file": "certificates/wrong_host/server.pem",
+      "subject": "CN=evil.example,O=KTU BGT FedIDS",
+      "issuer": "CN=FedIDS Root CA,O=KTU BGT FedIDS",
+      "self_signed": false,
+      "serial": "0x7d0e12b12f678d81a03fb7e1ee5e1dfb95de42e2",
+      "not_before": "2026-12-07T13:59:42+00:00",
+      "not_after": "2027-12-07T13:59:42+00:00",
+      "public_key": "EC secp256r1",
+      "signature_algorithm": "sha256",
+      "is_ca": false,
+      "subject_alt_names": [
+        "evil.example"
+      ],
+      "extended_key_usage": [
+        "serverAuth"
+      ],
+      "sha256_fingerprint": "bccf1c6ef1507b86fc363fd93646f23557a7db00b0f65a07cffd182051d3ad95"
+    }
+  },
+  "handshakes": [
+    {
+      "check": "trusted_ca_and_matching_name",
+      "expected_accepted": true,
+      "connect": "127.0.0.1:8000",
+      "trusted_ca": "certificates/ca.crt",
+      "server_name": "superlink",
+      "check_hostname": true,
+      "verify_mode": "CERT_REQUIRED",
+      "accepted": true,
+      "tls_version": "TLSv1.3",
+      "cipher_suite": "TLS_AES_256_GCM_SHA384",
+      "peer_subject": "CN=superlink,O=KTU BGT FedIDS",
+      "peer_issuer": "CN=FedIDS Root CA,O=KTU BGT FedIDS",
+      "passed": true
+    },
+    {
+      "check": "untrusted_ca",
+      "expected_accepted": false,
+      "connect": "127.0.0.1:8000",
+      "trusted_ca": "certificates/rogue/ca.crt",
+      "server_name": "superlink",
+      "check_hostname": true,
+      "verify_mode": "CERT_REQUIRED",
+      "accepted": false,
+      "error": "CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate",
+      "passed": true
+    },
+    {
+      "check": "name_not_in_san",
+      "expected_accepted": false,
+      "connect": "127.0.0.1:8000",
+      "trusted_ca": "certificates/ca.crt",
+      "server_name": "evil.example",
+      "check_hostname": true,
+      "verify_mode": "CERT_REQUIRED",
+      "accepted": false,
+      "error": "CERTIFICATE_VERIFY_FAILED: Hostname mismatch, certificate is not valid for 'evil.example'.",
+      "passed": true
+    }
+  ]
+}

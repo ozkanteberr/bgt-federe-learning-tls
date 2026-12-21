@@ -1,0 +1,25 @@
+=== client side (SuperNode / probe output) ===
+ Container fedids-superlink-1  Running
+INFO :      Starting Flower SuperNode
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO :      FastAPI lifespan: startup
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:9094 (Press CTRL+C to quit)
+ERROR :     Exit Code: 305
+Failed to initialize the connection to the SuperLink.
+[code: 2004] Failed to activate SuperNode.
+The SuperNode could not establish a connection to the SuperLink.
+
+For more information, visit: <https://flower.ai/docs/framework/1.44/en/ref-exit-codes/305.html>
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO :      FastAPI lifespan: shutdown
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1]
+
+
+=== server side (SuperLink log for this test) ===
+2026-12-21T17:38:13.675000585Z 2026-12-21T17:38:13.674Z INFO [uvicorn.access] 172.19.0.7:34880 - "POST /v1/fleet/activate-node HTTP/1.1" 412
+2026-12-21T17:38:13.673625185Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE5vwRsXVA0OnTIKZiXzZp9zyEXBvG6SO9\ntN6PVa8NdkhYkE7bSYffs/rrWYvk7rAOBTrO1GjF2ohksRPyCB/ft3Ba3nBL0WPk\nNl5tJ+4gk0ttAT4hoDniny3uNbUsarf+\n-----END PUBLIC KEY-----\n', exception: No SuperNode found with the given public key.
+

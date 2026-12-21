@@ -1,0 +1,37 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            7d:0e:12:b1:2f:67:8d:81:a0:3f:b7:e1:ee:5e:1d:fb:95:de:42:e2
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: O=KTU BGT FedIDS, CN=FedIDS Root CA
+        Validity
+            Not Before: Dec  7 13:59:42 2026 GMT
+            Not After : Dec  7 13:59:42 2027 GMT
+        Subject: O=KTU BGT FedIDS, CN=evil.example
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:19:15:f2:d8:e7:5d:cd:81:16:04:df:b4:a5:84:
+                    44:e7:6a:38:8a:50:c1:4e:84:46:8d:c1:b4:53:a7:
+                    74:d5:2e:c6:75:78:5b:35:6b:14:e7:b1:20:e1:65:
+                    a4:4d:6c:09:85:e9:a0:a6:60:d5:bc:f7:a7:23:6e:
+                    96:95:8f:70:00
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Subject Alternative Name: 
+                DNS:evil.example
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication
+            X509v3 Authority Key Identifier: 
+                E0:2F:24:F2:B4:B3:20:88:D9:12:FF:43:60:96:5B:86:55:9A:5D:36
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:46:02:21:00:d6:b9:be:c7:70:65:c5:5b:8f:f6:3f:2f:fc:
+        72:cd:b4:84:3d:7c:f1:e2:b4:e5:01:df:d4:fd:5a:ea:9f:dc:
+        ba:02:21:00:f2:9e:46:4a:77:05:ca:51:a0:15:7f:c7:f5:0c:
+        86:fd:09:42:11:b5:dd:47:3b:a4:1f:73:c6:22:8b:e4:7f:e0

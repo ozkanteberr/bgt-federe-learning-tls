@@ -1,0 +1,35 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            5b:60:a9:30:2c:cb:98:ae:a6:e4:45:87:fa:bf:71:ad:d0:21:85:6f
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: O=KTU BGT FedIDS, CN=Rogue CA
+        Validity
+            Not Before: Dec  7 13:59:42 2026 GMT
+            Not After : Dec  7 13:59:42 2027 GMT
+        Subject: O=KTU BGT FedIDS, CN=Rogue CA
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:90:76:94:5a:ed:9b:8b:bf:dc:10:b8:ad:50:6f:
+                    c2:ae:3e:98:45:75:39:68:47:bc:82:42:81:bd:9d:
+                    df:66:ee:75:0f:7c:98:78:f7:2a:6e:8a:16:41:bf:
+                    23:34:c6:e0:62:c3:aa:23:55:d9:67:4e:06:25:2f:
+                    46:c5:cc:51:e7
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Basic Constraints: critical
+                CA:TRUE, pathlen:0
+            X509v3 Key Usage: critical
+                Certificate Sign, CRL Sign
+            X509v3 Subject Key Identifier: 
+                B9:6D:31:71:77:EB:28:ED:0C:C8:DA:DC:B2:86:E1:91:4F:98:ED:BC
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:46:02:21:00:c7:b6:d8:40:c0:0c:53:08:ca:00:3b:fa:a2:
+        02:d9:02:0d:3a:23:3c:0d:f9:8e:87:3c:7f:83:49:9b:f5:aa:
+        49:02:21:00:ce:f6:32:eb:56:0b:4e:62:78:83:ed:4d:cf:bb:
+        63:f8:ea:b2:3a:68:24:98:91:c2:90:26:15:c3:ff:e1:73:f0

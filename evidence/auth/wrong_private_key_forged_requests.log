@@ -1,0 +1,12 @@
+=== client side (SuperNode / probe output) ===
+valid: HTTP 200 
+forged_signature: HTTP 401 {"detail":"Invalid SuperNode authentication"}
+stolen_node_id: HTTP 401 {"detail":"Invalid SuperNode authentication"}
+replayed_old_signature: HTTP 401 {"detail":"Invalid SuperNode authentication"}
+timestamp_swapped_after_signing: HTTP 401 {"detail":"Invalid SuperNode authentication"}
+=== server side (SuperLink log for this test) ===
+2026-12-21T17:38:17.284757401Z 2026-12-21T17:38:17.284Z INFO [uvicorn.access] 172.19.0.1:33618 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401
+2026-12-21T17:38:17.291692468Z 2026-12-21T17:38:17.291Z INFO [uvicorn.access] 172.19.0.1:33618 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401
+2026-12-21T17:38:17.297511810Z 2026-12-21T17:38:17.297Z INFO [uvicorn.access] 172.19.0.1:33618 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401
+2026-12-21T17:38:17.306612785Z 2026-12-21T17:38:17.306Z INFO [uvicorn.access] 172.19.0.1:33618 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401
+

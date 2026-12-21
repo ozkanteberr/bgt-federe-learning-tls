@@ -70,11 +70,11 @@ services:
     profiles: ["negative"]
     command: >
       flower-supernode ${SUPERNODE_SECURITY} --superlink superlink:8000 --max-retries 3
-      --node-config 'partition-id=1 data-dir="data/processed"'
+      --node-config 'partition-id=${INTRUDER_PARTITION:-1} data-dir="data/processed"'
     volumes:
       - ../certificates/ca.crt:/app/certificates/ca.crt:ro
       - ../${INTRUDER_KEY:-keys/node_5}:/app/keys/node_key:ro
-      - ../data/processed/client_1:/app/data/processed/client_1:ro
+      - ../data/processed/client_${INTRUDER_PARTITION:-1}:/app/data/processed/client_${INTRUDER_PARTITION:-1}:ro
 
   capture:
     image: fedids:latest
