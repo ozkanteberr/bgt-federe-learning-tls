@@ -23,13 +23,18 @@ REPORTED = ("accuracy", "precision", "attack_recall", "f1", "fpr")
 class CentralEvaluator:
     """Evaluates the global model on the server-only validation and test sets after every round."""
 
-    def __init__(self, model: torch.nn.Module, val: Split, test: Split, positive_class: int) -> None:
+    def __init__(self, model: torch.nn.Module, val: Split, test: Split, positive_class: int,
+                 checkpoint_dir: Path | None = None) -> None:
         self.model, self.val, self.test, self.positive_class = model, val, test, positive_class
+        self.checkpoint_dir = checkpoint_dir
         self.history: list[dict] = []
         self.latest: dict = {}
 
     def __call__(self, server_round: int, arrays: ArrayRecord) -> MetricRecord:
         self.model.load_state_dict(arrays.to_torch_state_dict())
+        if self.checkpoint_dir is not None:
+            self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+            torch.save(self.model.state_dict(), self.checkpoint_dir / f"round_{server_round:02d}.pt")
         val = evaluate(self.model, self.val.X, self.val.y, self.positive_class)
         test = evaluate(self.model, self.test.X, self.test.y, self.positive_class)
         self.latest = {"round": server_round, "val": val, "test": test}
@@ -84,7 +89,8 @@ def main(grid: Grid, context: Context) -> None:
     torch.save(model.state_dict(), out_dir / "initial_model.pt")
     initial_arrays = ArrayRecord(model.state_dict())
 
-    evaluator = CentralEvaluator(model, package.load("val"), package.load("test"), package.positive_class)
+    evaluator = CentralEvaluator(model, package.load("val"), package.load("test"), package.positive_class,
+                                 checkpoint_dir=out_dir / "rounds")
     strategy = build_strategy(str(run["aggregation"]), float(run["clip-norm"]), len(package.client_ids))
     training_settings = {"learning-rate": float(federated["learning_rate"]),
                          "batch-size": int(federated["batch_size"]),
