@@ -1,6 +1,6 @@
-"""Build the submission archive: tracked sources, report, results and evidence, plus the annotated captures.
+"""Build the submission archive: tracked sources, results and evidence, the PDF report and the annotated captures.
 
-Captures are not in git (size), so they are added here. Every file is scanned and the build stops if anything looks
+Captures (size) and the PDF report (kept out of the public repository) are not in git, so they are added here. Every file is scanned and the build stops if anything looks
 like a private key, so keys, certificates and tokens can never end up in the archive.
 """
 
@@ -14,6 +14,7 @@ from pathlib import Path
 from fedids.config import PROJECT_ROOT
 
 CAPTURES = ["plain.pcap", "tls.pcap", "E2_iid_seed42.pcap", "E3_iid_seed42.pcap"]
+UNTRACKED = ["report/rapor.pdf"]  # the PDF report is kept out of the public repository but is part of the submission
 FORBIDDEN_PATHS = re.compile(r"^(keys|certificates|\.flwr|data)/|\.key$|\.pem$|_credentials_")
 SECRET = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|ssh-(rsa|ed25519) AAAA[^ ]+ PRIVATE")
 
@@ -38,7 +39,10 @@ def check(paths: list[str]) -> list[str]:
 
 
 def build(out: Path) -> Path:
-    paths = sorted(set(tracked_files()) | set(capture_files()))
+    missing = [p for p in UNTRACKED if not (PROJECT_ROOT / p).exists()]
+    if missing:
+        raise SystemExit(f"Missing from the submission: {missing}")
+    paths = sorted(set(tracked_files()) | set(capture_files()) | set(UNTRACKED))
     problems = check(paths)
     if problems:
         raise SystemExit("Refusing to build the archive:\n  " + "\n  ".join(problems))
