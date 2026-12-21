@@ -3,9 +3,10 @@
 KTÜ Bilgisayar Güvenliği Temelleri dönem ödevi. CICIoT2023 ortak veri paketi üzerinde ikili (Normal / Saldırı) MLP saldırı tespiti:
 
 - **E1** merkezi eğitim,
-- **E2–E6** Flower 1.44.0 ile 1 SuperLink + 4 SuperNode federe eğitim (her biri ayrı Docker konteyneri),
+- **E2–E7** Flower 1.44.0 ile 1 SuperLink + 4 SuperNode federe eğitim (her biri ayrı Docker konteyneri),
 - TLS 1.3 (kendi CA'mız) ve CLI ile yönetilen **SuperNode kimlik doğrulaması** (EC P-384 anahtar çiftleri),
-- 1 numaralı istemcide **label-flipping zehirleme** (%30/%60/%100) ve **savunma** (koordinat medyanı, tur medyanı normuna göre kırpma).
+- 1 numaralı istemcide **label-flipping zehirleme** (%30/%60/%100) ve **savunma** (koordinat medyanı, tur medyanı normuna göre kırpma),
+- ek olarak **E7**: aynı kötü niyetli istemci %100 çevirmeye ek olarak güncellemesini istemci sayısı kadar büyütür (model değiştirme saldırısı); FedAvg / medyan / kırpma karşılaştırılır.
 
 PDF rapor: [`report/rapor.pdf`](report/rapor.pdf) (kaynağı `report/rapor.html`; yeniden üretmek için `python report/build_pdf.py`, Edge veya Chrome gerekir) · sonuç tabloları: [`results/summary.md`](results/summary.md) · şekiller: `results/figures/` · güvenlik kanıtları: `evidence/`.
 
@@ -85,7 +86,7 @@ root-certificates = "C:/.../bgt-donem-odevi/certificates/ca.crt"
 .venv\Scripts\python -m fedids.summary results/E1
 ```
 
-**E2–E6, federe eğitim.** Yürütücü her koşuyu temiz bir dağıtımla başlatır:
+**E2–E7, federe eğitim.** Yürütücü her koşuyu temiz bir dağıtımla başlatır:
 1. `down -v` ile yeni SuperLink durumu oluşturur;
 2. SuperLink'i başlatır;
 3. TLS modunda her istemcinin açık anahtarını `flwr supernode register` ile kaydeder;
@@ -95,13 +96,15 @@ root-certificates = "C:/.../bgt-donem-odevi/certificates/ca.crt"
 
 ```powershell
 .venv\Scripts\python -m fedids.runner all --capture E2 E3
+.venv\Scripts\python -m fedids.runner E7
 .venv\Scripts\python -m fedids.runner E5 --seeds 42 --only flip30
 .venv\Scripts\python -m fedids.runner E3 --rounds 2 --output-dir results/_smoke
 .venv\Scripts\python -m fedids.runner all --dry-run
 ```
 
 Satırlar sırasıyla:
-- E2–E6 × seed 42/43/44 (42 koşu, ~2,5 saat); E2 ve E3 trafiği yakalanır.
+- E2–E7 × seed 42/43/44 (51 koşu, ~2,5 saat); E2 ve E3 trafiği yakalanır.
+- Yalnızca ek E7 deneyi (9 koşu).
 - Tek bir koşu.
 - Hızlı deneme.
 - Yalnızca koşu planını listeler.
@@ -113,6 +116,7 @@ Satırlar sırasıyla:
 | E4 | Non-IID (%20/40/60/80 normal) | TLS + auth | — | FedAvg | `noniid` |
 | E5 | IID | TLS + auth | istemci 1: %30/60/100 | FedAvg | `flip30`, `flip60`, `flip100` |
 | E6 | IID | TLS + auth | temiz + 3 oran | medyan / kırpma | `median_clean`, `median_flip30`, …, `clip_flip100` |
+| E7 (ek) | IID | TLS + auth | istemci 1: %100 + güncelleme ×4 | FedAvg / medyan / kırpma | `fedavg_flip100_x4`, `median_flip100_x4`, `clip_flip100_x4` |
 
 Her koşunun çıktısı `results/<deney>/<koşu>/seed_<seed>/` klasörüne yazılır:
 
@@ -120,6 +124,7 @@ Her koşunun çıktısı `results/<deney>/<koşu>/seed_<seed>/` klasörüne yaz�
 |---|---|
 | `metrics.json` | son tur val/test metrikleri ve süre |
 | `history.csv` | tur 0–10 val ve test metrikleri |
+| `initial_model.pt`, `rounds/round_XX.pt`, `model.pt` | başlangıç ağırlıkları, her turdan sonraki ortak model, son model (git dışında) |
 | `update_norms.csv` | her tur ve her istemci için güncelleme L2 normu |
 | `clip_thresholds.csv` | kırpma eşiği (yalnızca kırpma koşularında) |
 | `round_metrics.png`, `round_loss.png`, `confusion_matrix.png` | grafikler |
@@ -138,7 +143,7 @@ Aynı seed, aynı istemci bölüşümünü, başlangıç ağırlıklarını (E1 
 - `results/summary.md` ve `summary_all.csv`: ortalama ± örneklem std;
 - `comparisons.csv`: aynı seed'ler arasında eşleştirilmiş fark ve paired t-test;
 - `traffic.csv`: bayt, paket ve süre;
-- `results/figures/` altında `learning_curves.png`, `poisoning_defense.png` ve `update_norms.png`.
+- `results/figures/` altında `learning_curves.png`, `poisoning_defense.png`, `update_norms.png`, `boosting_attack.png` (E7) ve `confusion_matrices.png`.
 
 ## Güvenlik testleri
 
@@ -148,21 +153,29 @@ Aynı seed, aynı istemci bölüşümünü, başlangıç ağırlıklarını (E1 
 .venv\Scripts\python -m fedids.security.auth_suite
 ```
 
-Sonuçlar `evidence/auth/` altına yazılır: `suite.json`, test başına log ve `supernode_list.json`.
+Sonuçlar `evidence/auth/` altına yazılır:
+- `suite.json`: her test için beklenen, gözlenen hata satırı ve `server_evidence` (SuperLink günlüğündeki karşılığı);
+- test başına `.log`: istemci çıktısı ve aynı zaman aralığının SuperLink günlüğü;
+- `registered_nodes_superlink.log`, `supernode_list.json`, `forged_requests.json`.
 
-| Tür | Test | Beklenen |
-|---|---|---|
-| Pozitif ×4 | Kayıtlı `node_1..4` | Kabul edilir, `online` |
-| Negatif | Kayıtsız `node_5` | `Failed to activate SuperNode`, konteyner hata koduyla çıkar |
-| Negatif | Yanlış özel anahtar (`auth_probe`): sahte imza, çalınmış node ID, eski imzanın tekrarı, imzadan sonra zaman damgası değiştirme | HTTP 401 `Invalid SuperNode authentication` |
-| Negatif | Yetkisi kaldırılan düğüm (`flwr supernode unregister`) | Hemen düşer, yeniden başlayınca reddedilir, aynı anahtar yeniden kaydedilemez |
-| TLS | Güvenilmeyen CA'lı sunucu | `CERTIFICATE_VERIFY_FAILED` |
-| TLS | Yanlış ana bilgisayar adlı sunucu | `Hostname mismatch` |
+TLS kanıtları `evidence/tls/` altındadır: `tls_report.json` (sertifika alanları, SAN, parmak izi, el sıkışması sonuçları), `openssl x509 -text` dökümleri ve `openssl_verify.txt`. Bunlar yalnızca açık sertifikalardır.
 
-**Trafik analizi.** Wireshark gerekmez; pcap'ler `tcpdump` ile SuperLink'in ağ ad alanında yakalanır:
+| Tür | Test | Beklenen (istemci) | Sunucu günlüğü |
+|---|---|---|---|
+| Pozitif ×4 | Kayıtlı `node_1..4` | Kabul edilir, `online` | `activate-node` HTTP 200 ×4 |
+| Negatif | Kayıtsız `node_5` | `[code: 2004] Failed to activate SuperNode` | `ApiError:2004`, HTTP 412 |
+| Negatif | Yanlış özel anahtar: `node_2` olarak yapılandırılmış ama başka özel anahtar taşıyan gerçek SuperNode | `[code: 2004] Failed to activate SuperNode` | `ApiError:2004`, HTTP 412 |
+| Negatif | Yanlış özel anahtar (`auth_probe`): sahte imza, çalınmış node ID, eski imzanın tekrarı, imzadan sonra zaman damgası değiştirme | HTTP 401 `Invalid SuperNode authentication` | `send-node-heartbeat` HTTP 401 |
+| Negatif | Yetkisi kaldırılan düğüm (`flwr supernode unregister`) | Hemen düşer, yeniden başlayınca reddedilir, aynı anahtar yeniden kaydedilemez (`[code: 23]`) | `pull-messages` HTTP 401 |
+| TLS | Python istemcisi: doğru CA + `superlink` adı / güvenilmeyen CA / SAN dışı ad | kabul (TLS 1.3) / `CERTIFICATE_VERIFY_FAILED` / `Hostname mismatch` | — |
+| TLS | Güvenilmeyen CA'lı sunucu | `CERTIFICATE_VERIFY_FAILED` | boş: reddi istemci verir, HTTP isteği hiç gönderilmez |
+| TLS | Yanlış ana bilgisayar adlı sunucu | `Hostname mismatch` | boş (aynı neden) |
+
+**Trafik analizi.** pcap'ler `tcpdump` ile SuperLink'in ağ ad alanında yakalanır:
 
 ```powershell
 .venv\Scripts\python -m fedids.security.pcap_report evidence/pcap/E2_iid_seed42.pcap evidence/pcap/E3_iid_seed42.pcap
+.venv\Scripts\python -m fedids.security.pcap_annotate evidence/pcap/plain.pcap evidence/pcap/tls.pcap evidence/pcap/E2_iid_seed42.pcap evidence/pcap/E3_iid_seed42.pcap --index evidence/pcap/annotations.json
 ```
 
 Rapor şunları verir:
@@ -172,9 +185,35 @@ Rapor şunları verir:
 - SNI;
 - açıkta görülen Flower uç noktaları ve metrik adları.
 
-Yakalama dosyaları Wireshark'ta da açılabilir.
+`pcap_annotate`, her kaydın paket yorumlu bir `.annotated.pcapng` kopyasını yazar ("açıklamalı ağ kaydı"). Yorumlar şunları işaretler: TCP bağlantısı, ClientHello/SNI, ServerHello sürümü ve şifre takımı, ilk şifreli kayıtlar, şifresiz kayıtta okunabilen HTTP istek satırları ve protobuf alan adları. Wireshark'ta neyin nasıl gösterileceği: [`evidence/pcap/WIRESHARK.md`](evidence/pcap/WIRESHARK.md). Sayılar tshark 5.0.1 ile bağımsız olarak doğrulanmıştır: [`evidence/pcap/tshark_checks.txt`](evidence/pcap/tshark_checks.txt).
 
-## Elle çalıştırma (demo)
+## Teslim arşivi
+
+```powershell
+.venv\Scripts\python -m fedids.package
+```
+
+`dist/teslim_<tarih>.zip` dosyasını üretir. İçinde git'teki tüm dosyalar ile dört ham kayıt ve bunların açıklamalı pcapng'leri bulunur. Arşivdeki her dosya özel anahtar bloğu için taranır; `keys/`, `certificates/`, `.flwr/`, `data/`, `*.key`, `*.pem` yolları reddedilir.
+
+## Canlı demo
+
+```powershell
+.venv\Scripts\python -m fedids.demo --pause --capture
+.venv\Scripts\python -m fedids.demo --rounds 5 --aggregation median --poison-rate 1.0
+```
+
+Demo betiği her adımdan önce eşdeğer elle komutu yazdırır:
+1. TLS'li SuperLink'i temiz durumla başlatır;
+2. sertifikayı doğru CA, yanlış CA ve yanlış adla dener;
+3. dört açık anahtarı kaydeder ve dört SuperNode'u başlatır (`supernode list`);
+4. eğitimi çalıştırır (varsayılan 3 tur) ve son test ölçütlerini yazar;
+5. kayıtsız `node_5` reddini istemci ve sunucu satırıyla gösterir;
+6. güvenilmeyen CA'lı sunucuyu reddettirir;
+7. `--capture` verilmişse kaydı özetler ve açıklamalı pcapng'yi üretir.
+
+Çıktılar `results/_demo/` altına yazılır (git dışında). `--pause` her adımda Enter bekler.
+
+## Elle çalıştırma
 
 ```powershell
 $env:FLWR_HOME=".flwr"; $env:PYTHONUTF8="1"
@@ -188,7 +227,7 @@ docker compose -f docker/compose.yml --env-file docker/tls.env down -v
 
 `register` satırı `node_2`, `node_3` ve `node_4` için tekrarlanır. Ek seçenekler:
 - Şifresiz mod için `docker/insecure.env` ve `local` bağlantısı kullanılır.
-- Zehirleme, saldırgan istemcinin kendi ayarıyla verilir: `$env:POISON_RATE_1="0.3"`. Sunucu bu oranı göndermez; tehdit modeli gereği saldırgan kendi verisini kontrol eder.
+- Zehirleme, saldırgan istemcinin kendi ayarıyla verilir: `$env:POISON_RATE_1="0.3"` (ölçekleme için `$env:ATTACK_SCALE_1="4"`). Sunucu bu değerleri göndermez; tehdit modeli gereği saldırgan kendi verisini ve gönderdiği güncellemeyi kontrol eder.
 - Negatif profiller: `--profile negative` (intruder), `--profile capture` (tcpdump).
 
 ## Proje yapısı
@@ -197,8 +236,9 @@ docker compose -f docker/compose.yml --env-file docker/tls.env down -v
 fedids/
   data/        dataset.py (paket + bütünlük), partition.py (IID/Non-IID), poison.py
   fl/          client_app.py, server_app.py (merkezi val/test), strategies.py (FedAvg/medyan/kırpma + norm kaydı)
-  security/    certs.py, node_keys.py, auth_probe.py, auth_suite.py, pcap_report.py
-  model.py, training.py, metrics.py, plots.py, centralized.py (E1), runner.py (E2–E6), report.py, summary.py, env_info.py
+  security/    certs.py, node_keys.py, auth_probe.py, auth_suite.py, tls_evidence.py, pcap_report.py, pcap_annotate.py
+  model.py, training.py, metrics.py, plots.py, centralized.py (E1), runner.py (E2–E7), report.py, summary.py, env_info.py
+  demo.py (canlı demo), package.py (teslim arşivi)
 docker/        Dockerfile (CPU torch), compose.yml, tls.env, insecure.env
 config/        common.yaml (paket, işlenmiş veri ve sonuç yolları)
 report/        rapor.html (PDF raporun kaynağı), build_pdf.py, rapor.pdf
@@ -209,6 +249,7 @@ tests/         pytest
 
 - Flower 1.44'te Fleet, Control ve Runtime API'leri tek bir HTTP sunucusundan (port 8000) sunulur; TLS bu sunucuya uygulanır. SuperNode kimlik doğrulaması TLS gerektirir.
 - Sunucu TLS 1.3'ü müzakere eder; Flower'ın TLS 1.2'yi kapatan bir ayarı yoktur.
+- Flower 1.44 SuperLink'inin SQLite durumu nadiren bir güncellemeyi kaydederken `database is locked` hatası verir ve tur tamamlanmaz. Yürütücü böyle bir koşuyu 600 s sonra temiz dağıtımla yeniden başlatır (`--timeout`, `--retries`). Aynı tohumla koşu deterministik olduğu için sonuç değişmez.
 - `flwr supernode unregister` kalıcıdır: aynı açık anahtar yeniden kaydedilemez. Bu yüzden her koşu temiz durumla (`down -v`) başlar.
 - `docker/compose.yml` paketteki 4 istemci için yazılmıştır. Farklı istemci sayısında `supernode-N` servisleri eklenmelidir; kod ve yürütücü istemci listesini JSON'dan alır.
 - Seçim ve eşikler yalnızca val/temiz verilerle yapılır. Kırpma eşiği her turda o turun güncelleme normlarının medyanıdır; test kümesine bakılmaz.
