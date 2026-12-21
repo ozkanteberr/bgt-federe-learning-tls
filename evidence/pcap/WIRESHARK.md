@@ -36,7 +36,7 @@ TLS 1.3'te sunucu sertifikası ServerHello'dan sonra şifreli gelir. Bu yüzden 
 
 | Filtre | Görülen |
 |---|---|
-| `http.request` | `POST /v1/fleet/register-node`, `activate-node`, `pull-messages`, `push-object`... Yöntem, yol ve başlıklar okunur. |
+| `http.request` | `POST /v1/fleet/register-node`, `activate-node`, `pull-messages`, `push-object`... Yöntem, yol ve başlıklar okunur. `127.0.0.1` üzerindeki `/v1/runtime/*` istekleri, konteyner içindeki ServerApp sürecinin SuperLink ile konuşmasıdır. |
 | `http.request.uri contains "push-object"` | İstemcinin model güncellemesini gönderdiği istekler. |
 | `frame contains "train-loss"` | Protobuf gövdesindeki metrik adları ve yanındaki float değerler. |
 | *Follow → HTTP Stream* | Bir isteğin tamamı: başlıklar ve protobuf gövdesi. |
@@ -46,6 +46,17 @@ TLS 1.3'te sunucu sertifikası ServerHello'dan sonra şifreli gelir. Bu yüzden 
 1. TLS kayıt başlığı (content type 23);
 2. el sıkışmasında anlaşılan AEAD şifre takımı;
 3. anahtar olmadan hiçbir alanın çözülememesi.
+
+## tshark ile bağımsız doğrulama
+
+Kendi ayrıştırıcımızın (`pcap_report`) sayıları Wireshark 5.0.1 / tshark ile ayrıca doğrulandı. Komutlar ve çıktılar [`tshark_checks.txt`](tshark_checks.txt) dosyasındadır. E3 tohum 42 sonuçları:
+- 123 ServerHello'nun hepsi `0x0304` (TLS 1.3) / `0x1302` (TLS_AES_256_GCM_SHA384);
+- SNI: 93 `superlink`, 30 boş;
+- açıkta Certificate mesajı: 0;
+- şifreli kayıt: 11.779 (opaque_type 23);
+- port 8000 HTTP olarak zorlanınca çözülen istek: 0.
+
+E2'de ise tüm HTTP/1.1 istek yolları sayılabiliyor (641 `pull-object`, 640 `push-object`...). Dört açıklamalı pcapng'deki yorumlar da tshark'ta okunuyor.
 
 ## Trafik miktarı
 

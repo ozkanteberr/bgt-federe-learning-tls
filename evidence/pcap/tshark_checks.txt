@@ -1,0 +1,75 @@
+# Independent check of the captures with TShark (Wireshark) 5.0.1 (v5.0.1-0-ga9589dc5ca5d).
+
+## E3 (TLS): negotiated version / cipher of every ServerHello (count, version, cipher)
+$ tshark -r E3_iid_seed42.pcap -d tcp.port==8000,tls -Y 'tls.handshake.type==2' -T fields -e tls.handshake.extensions.supported_version -e tls.handshake.ciphersuite | sort | uniq -c
+    123 0x0304	0x1302
+
+## E3 (TLS): SNI in ClientHellos (empty = connected by IP)
+     30 
+     93 superlink
+
+## E3 (TLS): Certificate handshake messages visible in clear (TLS 1.3 encrypts them -> expected 0)
+0
+
+## E3 (TLS): TLS record content types (22 handshake, 20 change_cipher_spec, 23 application_data; TLS 1.3 shows encrypted records as opaque_type 23)
+    246 20
+    246 22
+  11779 23
+
+## E3 (TLS): HTTP requests decodable when port 8000 is forced to HTTP (expected 0)
+0
+
+## E2 (plaintext): HTTP/1.1 request URIs (count)
+    650 /v1/runtime/pull-object
+    641 /v1/fleet/pull-object
+    640 /v1/fleet/push-object
+    190 /v1/runtime/push-object
+    159 /v1/runtime/acquire-task
+    132 /v1/fleet/pull-messages
+    119 /v1/runtime/get-nodes
+    109 /v1/runtime/pull-messages
+     40 /v1/runtime/confirm-message-received
+     40 /v1/fleet/push-messages
+     40 /v1/fleet/confirm-message-received
+     33 /v1/fleet/send-node-heartbeat
+     15 /v1/runtime/push-logs
+     10 /v1/runtime/push-messages
+      7 /v1/runtime/send-task-heartbeat
+      4 /v1/fleet/register-node
+      4 /v1/fleet/get-run
+      4 /v1/fleet/get-fab
+      4 /v1/fleet/activate-node
+      1 /v1/runtime/push-task-output
+      1 /v1/runtime/pull-task-input
+      1 /v1/control/stream-logs
+      1 /v1/control/start-run
+      1 /v1/control/list-nodes
+
+## E2 (plaintext): frames whose payload contains the protobuf field name train-loss
+123
+
+## Conversations (bytes per TCP connection), E3, first 12
+================================================================================
+TCP Conversations
+Filter:<No Filter>
+                                                           |       <-      | |       ->      | |     Total     |    Relative    |   Duration   |
+                                                           | Frames  Bytes | | Frames  Bytes | | Frames  Bytes |      Start     |              |
+127.0.0.1:33116            <-> 127.0.0.1:8000                1930 867 kB       1912 897 kB       3842 1765 kB      36,234911000       124,9398
+127.0.0.1:59264            <-> 127.0.0.1:8000                 313 48 kB         464 103 kB        777 151 kB        3,127264000       158,1663
+172.19.0.3:51824           <-> 172.19.0.2:8000                142 47 kB         153 92 kB         295 139 kB       63,952816000        26,9777
+127.0.0.1:56614            <-> 127.0.0.1:8000                 135 66 kB         138 45 kB         273 112 kB      124,500094000         7,8090
+172.19.0.6:44246           <-> 172.19.0.2:8000                131 35 kB         141 88 kB         272 123 kB      102,962535000        21,3592
+127.0.0.1:42382            <-> 127.0.0.1:8000                 133 72 kB         138 54 kB         271 126 kB      113,886458000         7,4696
+172.19.0.3:40248           <-> 172.19.0.2:8000                129 45 kB         142 96 kB         271 142 kB      124,725032000        21,0547
+172.19.0.5:44594           <-> 172.19.0.2:8000                129 45 kB         141 85 kB         270 130 kB       63,496845000        26,8029
+172.19.0.4:34122           <-> 172.19.0.2:8000                130 43 kB         139 95 kB         269 138 kB      133,266226000        23,9041
+127.0.0.1:50088            <-> 127.0.0.1:8000                 130 82 kB         135 52 kB         265 135 kB       91,373851000         8,2459
+127.0.0.1:37462            <-> 127.0.0.1:8000                 129 72 kB         132 53 kB         261 126 kB      102,880683000         8,8572
+127.0.0.1:56010            <-> 127.0.0.1:8000                 127 81 kB         132 43 kB         259 124 kB       51,149419000         7,8136
+127.0.0.1:37514            <-> 127.0.0.1:8000                 126 80 kB         132 43 kB         258 124 kB      133,388080000        10,3918
+
+## Annotated pcapng: packet comments read back by tshark
+plain.annotated.pcapng: 36 commented frames
+tls.annotated.pcapng: 18 commented frames
+E2_iid_seed42.annotated.pcapng: 36 commented frames
+E3_iid_seed42.annotated.pcapng: 18 commented frames
