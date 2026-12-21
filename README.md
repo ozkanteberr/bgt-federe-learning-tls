@@ -8,7 +8,7 @@ KTÜ Bilgisayar Güvenliği Temelleri dönem ödevi. CICIoT2023 ortak veri paket
 - 1 numaralı istemcide **label-flipping zehirleme** (%30/%60/%100) ve **savunma** (koordinat medyanı, tur medyanı normuna göre kırpma),
 - ek olarak **E7**: aynı kötü niyetli istemci %100 çevirmeye ek olarak güncellemesini istemci sayısı kadar büyütür (model değiştirme saldırısı); FedAvg / medyan / kırpma karşılaştırılır.
 
-PDF rapor: [`report/rapor.pdf`](report/rapor.pdf) (kaynağı `report/rapor.html`; yeniden üretmek için `python report/build_pdf.py`, Edge veya Chrome gerekir) · sonuç tabloları: [`results/summary.md`](results/summary.md) · şekiller: `results/figures/` · güvenlik kanıtları: `evidence/`.
+Sonuç tabloları: [`results/summary.md`](results/summary.md) · şekiller: `results/figures/` · güvenlik kanıtları: `evidence/`.
 
 ## Gereksinimler
 
@@ -193,7 +193,7 @@ Rapor şunları verir:
 .venv\Scripts\python -m fedids.package
 ```
 
-`dist/teslim_<tarih>.zip` dosyasını üretir. İçinde git'teki tüm dosyalar ile dört ham kayıt ve bunların açıklamalı pcapng'leri bulunur. Arşivdeki her dosya özel anahtar bloğu için taranır; `keys/`, `certificates/`, `.flwr/`, `data/`, `*.key`, `*.pem` yolları reddedilir.
+`dist/teslim_<tarih>.zip` dosyasını üretir. İçinde git'teki tüm dosyalar, dört ham kayıt ve bunların açıklamalı pcapng'leri, ayrıca depoda tutulmayan `report/rapor.pdf` bulunur. Arşivdeki her dosya özel anahtar bloğu için taranır; `keys/`, `certificates/`, `.flwr/`, `data/`, `*.key`, `*.pem` yolları reddedilir.
 
 ## Canlı demo
 
@@ -241,7 +241,6 @@ fedids/
   demo.py (canlı demo), package.py (teslim arşivi)
 docker/        Dockerfile (CPU torch), compose.yml, tls.env, insecure.env
 config/        common.yaml (paket, işlenmiş veri ve sonuç yolları)
-report/        rapor.html (PDF raporun kaynağı), build_pdf.py, rapor.pdf
 tests/         pytest
 ```
 
