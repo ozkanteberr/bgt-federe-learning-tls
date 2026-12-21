@@ -5,7 +5,7 @@ from fedids.runner import Run, experiment_plan, run_config_string
 
 
 def fake_package(rates: list[float]) -> SimpleNamespace:
-    return SimpleNamespace(config={"poisoning": {"flip_rates": rates, "malicious_client_id": 1}})
+    return SimpleNamespace(config={"poisoning": {"flip_rates": rates, "malicious_client_id": 1}}, client_ids=[1, 2, 3, 4])
 
 
 def test_plan_follows_the_flip_rates_in_the_shared_config():
@@ -20,3 +20,10 @@ def test_run_config_string_is_valid_toml():
     parsed = tomllib.loads("\n".join(run_config_string(Run("E6", "clip_flip30", aggregation="clip"), 43, 0, "results").split(" ")))
     assert parsed == {"experiment": "E6", "run-name": "clip_flip30", "seed": 43, "num-server-rounds": 0,
                       "partition-scheme": "iid", "aggregation": "clip", "clip-norm": 0.0, "output-dir": "results"}
+
+
+def test_extra_boosting_runs_use_the_strongest_flip_rate_and_the_client_count_as_scale():
+    plan = experiment_plan(fake_package([0.3, 0.6, 1.0]))
+    assert [run.name for run in plan["E7"]] == ["fedavg_flip100_x4", "median_flip100_x4", "clip_flip100_x4"]
+    assert all(run.poison_rate == 1.0 and run.attack_scale == 4.0 and run.secure for run in plan["E7"])
+    assert all(run.attack_scale == 1.0 for name in ("E2", "E3", "E4", "E5", "E6") for run in plan[name])

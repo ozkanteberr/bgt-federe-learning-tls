@@ -24,6 +24,7 @@ class Run:
     scheme: str = "iid"
     aggregation: str = "fedavg"
     poison_rate: float = 0.0
+    attack_scale: float = 1.0
 
     @property
     def connection(self) -> str:
@@ -41,6 +42,7 @@ def flip_name(rate: float) -> str:
 def experiment_plan(package: DataPackage) -> dict[str, list[Run]]:
     rates = [float(r) for r in package.config["poisoning"]["flip_rates"]]
     attacked = [("clean", 0.0)] + [(flip_name(r), r) for r in rates]
+    boost = float(len(package.client_ids))
     return {
         "E2": [Run("E2", "iid", secure=False)],
         "E3": [Run("E3", "iid")],
@@ -48,6 +50,10 @@ def experiment_plan(package: DataPackage) -> dict[str, list[Run]]:
         "E5": [Run("E5", flip_name(r), poison_rate=r) for r in rates],
         "E6": [Run("E6", f"{agg}_{label}", aggregation=agg, poison_rate=rate)
                for agg in ("median", "clip") for label, rate in attacked],
+        # Extra (beyond the required matrix): the same single malicious client also scales its update by the
+        # number of clients (model replacement), the strongest thing one authorised client can do to FedAvg.
+        "E7": [Run("E7", f"{agg}_{flip_name(max(rates))}_x{boost:g}", aggregation=agg, poison_rate=max(rates), attack_scale=boost)
+               for agg in ("fedavg", "median", "clip")],
     }
 
 
@@ -58,7 +64,7 @@ class Stack:
         self.run, self.client_ids, self.log = run, client_ids, log
         self.node_ids: dict[int, int] = {}
         self.env = {**os.environ, "FLWR_HOME": str(PROJECT_ROOT / ".flwr"), "PYTHONUTF8": "1",
-                    f"POISON_RATE_{malicious_id}": str(run.poison_rate)}
+                    f"POISON_RATE_{malicious_id}": str(run.poison_rate), f"ATTACK_SCALE_{malicious_id}": str(run.attack_scale)}
         self.compose = COMPOSE + ["--env-file", str(run.env_file)] + ALL_PROFILES
 
     def sh(self, args: list[str], check: bool = True, timeout: float | None = None) -> subprocess.CompletedProcess:
@@ -161,7 +167,7 @@ def execute(run: Run, seed: int, package: DataPackage, args: argparse.Namespace)
 
     capture = f"{run.experiment}_{run.name}_seed{seed}" if args.capture and run.experiment in args.capture else None
     stack = Stack(run, package.client_ids, int(package.config["poisoning"]["malicious_client_id"]), log)
-    print(f"start {run.experiment}/{run.name}/seed_{seed} ({run.connection}, poison {run.poison_rate})", flush=True)
+    print(f"start {run.experiment}/{run.name}/seed_{seed} ({run.connection}, poison {run.poison_rate}, scale {run.attack_scale:g})", flush=True)
     started_at, elapsed, ok = time.time(), 0.0, False
     try:
         stack.start(capture)
@@ -173,10 +179,15 @@ def execute(run: Run, seed: int, package: DataPackage, args: argparse.Namespace)
         stack.save_logs(out_dir / "compose.log")
     finally:
         stack.down()
-    record = {"connection": run.connection, "poison_rate": run.poison_rate, "flwr_run_seconds": elapsed}
+    previous = out_dir / "runner.json"
+    earlier = json.loads(previous.read_text(encoding="utf-8")) if previous.exists() else {}
+    record = {"connection": run.connection, "poison_rate": run.poison_rate, "attack_scale": run.attack_scale,
+              "flwr_run_seconds": elapsed}
     if capture and ok:
         pcap = PROJECT_ROOT / "evidence" / "pcap" / f"{capture}.pcap"
         record["traffic"] = summarize(pcap)
+    elif "traffic" in earlier:
+        record["traffic"] = earlier["traffic"]  # a rerun without capture keeps the measured traffic of the captured run
     (out_dir / "runner.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
     print(f"{'done ' if ok else 'FAIL '} {run.experiment}/{run.name}/seed_{seed} in {elapsed:.0f} s", flush=True)
     return ok
