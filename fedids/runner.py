@@ -201,7 +201,11 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=0, help="0 uses the JSON num_rounds")
     parser.add_argument("--output-dir", default=str(project_path("results_dir").relative_to(PROJECT_ROOT).as_posix()))
     parser.add_argument("--capture", nargs="*", default=[], help="Experiments whose traffic is captured, e.g. E2 E3")
-    parser.add_argument("--timeout", type=float, default=1800)
+    parser.add_argument("--timeout", type=float, default=600, help="Seconds before a run counts as hung (a normal run takes ~150 s)")
+    parser.add_argument("--retries", type=int, default=2,
+                        help="Restart a failed or hung run from a clean deployment this many times. Flower 1.44's SQLite state "
+                             "occasionally reports 'database is locked' while storing a client update; the round then never "
+                             "completes. A retry repeats the identical seeded run, so results are unaffected.")
     parser.add_argument("--force", action="store_true", help="Rerun even if metrics.json exists")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -216,7 +220,15 @@ def main() -> None:
         for run, seed in runs:
             print(run, seed)
         return
-    failures = [f"{run.experiment}/{run.name}/seed_{seed}" for run, seed in runs if not execute(run, seed, package, args)]
+    def with_retries(run: Run, seed: int) -> bool:
+        for attempt in range(args.retries + 1):
+            if attempt:
+                print(f"retry {run.experiment}/{run.name}/seed_{seed} (attempt {attempt + 1})", flush=True)
+            if execute(run, seed, package, args):
+                return True
+        return False
+
+    failures = [f"{run.experiment}/{run.name}/seed_{seed}" for run, seed in runs if not with_retries(run, seed)]
     print(f"{len(runs) - len(failures)}/{len(runs)} runs finished" + (f"; failed: {failures}" if failures else ""))
     sys.exit(1 if failures else 0)
 
