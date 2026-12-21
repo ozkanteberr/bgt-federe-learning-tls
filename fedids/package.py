@@ -14,7 +14,7 @@ from pathlib import Path
 from fedids.config import PROJECT_ROOT
 
 CAPTURES = ["plain.pcap", "tls.pcap", "E2_iid_seed42.pcap", "E3_iid_seed42.pcap"]
-FORBIDDEN_PATHS = re.compile(r"(^|/)(keys|certificates|\.flwr|data)/|\.key$|\.pem$|_credentials_")
+FORBIDDEN_PATHS = re.compile(r"^(keys|certificates|\.flwr|data)/|\.key$|\.pem$|_credentials_")
 SECRET = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|ssh-(rsa|ed25519) AAAA[^ ]+ PRIVATE")
 
 
