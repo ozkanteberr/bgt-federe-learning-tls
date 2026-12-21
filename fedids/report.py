@@ -70,7 +70,20 @@ def comparison_plan(results: Path) -> list[tuple[str, str, str]]:
     for agg in ("median", "clip"):
         plan.append((f"{agg} cost on clean data", f"E6/{agg}_clean", "E3/iid"))
         plan += [(f"{agg} benefit under {a}", f"E6/{agg}_{a}", f"E5/{a}") for a in attacks]
+    for boosted in boosting_runs(results):
+        name = boosted.name
+        if name.startswith("fedavg_"):
+            plan.append((f"boosted attack {name.removeprefix('fedavg_')}", f"E7/{name}", "E3/iid"))
+        else:
+            agg, _, attack = name.partition("_")
+            plan.append((f"{agg} benefit under boosted {attack}", f"E7/{name}", f"E7/fedavg_{attack}"))
     return [(n, t, b) for n, t, b in plan if (results / t).exists() and (results / b).exists()]
+
+
+def boosting_runs(results: Path) -> list[Path]:
+    order = {"fedavg": 0, "median": 1, "clip": 2}
+    found = [p for p in (results / "E7").glob("*") if p.is_dir()] if (results / "E7").exists() else []
+    return sorted(found, key=lambda p: order.get(p.name.partition("_")[0], 9))
 
 
 def traffic_rows(results: Path) -> list[dict]:
@@ -184,6 +197,31 @@ def plot_poisoning(results: Path, out: Path) -> None:
     plt.close(fig)
 
 
+def plot_boosting(results: Path, out: Path) -> None:
+    boosted = boosting_runs(results)
+    if not boosted:
+        return
+    flip = boosted[0].name.split("_")[1]
+    bars = [("E3 clean\nFedAvg", results / "E3" / "iid"), (f"E5 {flip}\nFedAvg", results / "E5" / flip)]  # E7 = same flip, scaled
+    names = {"fedavg": "FedAvg", "median": "Median", "clip": "Clipping"}
+    bars += [(f"E7 ×{p.name.rsplit('_x', 1)[1]}\n{names.get(p.name.partition('_')[0], p.name)}", p) for p in boosted]
+    bars = [(n, d) for n, d in bars if d.exists()]
+    colors = ["#8a94a6", "#8a94a6"] + list(SERIES_COLORS)
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.9))
+    fig.suptitle(f"Client 1 flips {flip.removeprefix('flip')}% of attack labels and scales its update (E7) vs. baselines", fontsize=11)
+    for ax, (metric, title) in zip(axes, (("attack_recall", "Attack recall"), ("fpr", "FPR"), ("loss", "BCE loss"))):
+        stats_ = [mean_std([m["test"][metric] for m in per_seed(d).values()]) for _, d in bars]
+        xs = np.arange(len(bars))
+        ax.bar(xs, [m for m, _ in stats_], yerr=[s for _, s in stats_], color=colors[:len(bars)], capsize=3, width=0.65)
+        for x, (m, _) in zip(xs, stats_):
+            ax.text(x, m, f"{m:.3f}", ha="center", va="bottom", fontsize=8)
+        ax.set_xticks(xs, labels=[n for n, _ in bars], fontsize=7.5)
+        style(ax, "", title, f"Test {title}")
+    fig.tight_layout()
+    fig.savefig(out / "boosting_attack.png", dpi=150)
+    plt.close(fig)
+
+
 def plot_update_norms(results: Path, out: Path, malicious_id: int) -> None:
     run_dirs_ = [results / "E3" / "iid"] + sorted((results / "E5").glob("flip*"), key=lambda p: int(p.name.removeprefix("flip")))
     run_dirs_ = [d for d in run_dirs_ if list(d.glob("seed_*/update_norms.csv"))]
@@ -212,7 +250,7 @@ def mean_confusion(run_dir: Path, split: str = "test") -> np.ndarray:
 
 def plot_confusion_matrices(results: Path, out: Path) -> None:
     runs = run_dirs(results)
-    columns = 5
+    columns = 6
     rows = -(-len(runs) // columns)
     fig, axes = plt.subplots(rows, columns, figsize=(2.6 * columns, 2.5 * rows), squeeze=False)
     for ax in axes.flat[len(runs):]:
@@ -253,6 +291,7 @@ def main() -> None:
     plot_learning_curves(results, out)
     plot_poisoning(results, out)
     plot_update_norms(results, out, malicious_id)
+    plot_boosting(results, out)
     plot_confusion_matrices(results, out)
     print(f"Wrote {results / 'summary.md'} and figures in {out}")
 
