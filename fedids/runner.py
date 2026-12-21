@@ -175,7 +175,8 @@ def execute(run: Run, seed: int, package: DataPackage, args: argparse.Namespace)
         ok = wait_for_metrics(metrics, started_at)
         stack.save_logs(out_dir / "compose.log")
     except (RuntimeError, TimeoutError, subprocess.TimeoutExpired) as error:
-        log(f"runner error: {error}")
+        elapsed = time.time() - started_at
+        log(f"runner error after {elapsed:.0f} s: {error}")
         stack.save_logs(out_dir / "compose.log")
     finally:
         stack.down()
