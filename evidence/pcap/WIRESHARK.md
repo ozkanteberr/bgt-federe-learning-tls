@@ -1,0 +1,52 @@
+# Ağ kayıtlarını Wireshark ile inceleme
+
+Kayıtlar `tcpdump -i any tcp port 8000` ile SuperLink konteynerinin ağ ad alanında alındı (`docker/compose.yml` → `capture` servisi). Bağlantı katmanı Linux "cooked" SLL2'dir. Bu yüzden Ethernet MAC adresi görünmez; IP, port ve TCP olduğu gibi görünür.
+
+| Dosya | Koşu | İçerik |
+|---|---|---|
+| `plain.pcap` / `plain.annotated.pcapng` | 2 turluk şifresiz deneme (`--insecure`) | düz HTTP/1.1 + protobuf |
+| `tls.pcap` / `tls.annotated.pcapng` | 2 turluk TLS denemesi | TLS 1.3 el sıkışması + şifreli kayıtlar |
+| `E2_iid_seed42.pcap` / `.annotated.pcapng` | E2, tohum 42, 10 tur | şifresiz deney |
+| `E3_iid_seed42.pcap` / `.annotated.pcapng` | E3, tohum 42, 10 tur | TLS + SuperNode kimlik doğrulaması |
+
+Ham `.pcap` dosyaları boyutları nedeniyle git'te değildir; teslim arşivinde vardır (`python -m fedids.package`). `.annotated.pcapng` dosyaları aynı paketleri taşır, ek olarak paket yorumları içerir. Yorumları `python -m fedids.security.pcap_annotate <pcap>...` üretir; yorumların çerçeve numaraları `annotations.json` dosyasındadır.
+
+## Adım adım
+
+1. **Dosyayı açın:** `E3_iid_seed42.annotated.pcapng`. *Statistics → Capture File Properties* penceresinde dosya açıklaması ve tüm paket yorumları listelenir.
+2. **Yorumlu paketleri süzün:** `frame.comment` (Wireshark 4.x) veya `pkt_comment` (3.x). Her yorum o paketin neyi kanıtladığını söyler.
+3. **Port 8000'i çözümletin.** Wireshark port 8000'i kendiliğinden tanımaz.
+   - TLS kaydında: *Analyze → Decode As… → TCP port 8000 → TLS*.
+   - Şifresiz kayıtta: aynı yoldan *HTTP* seçilir.
+   - Not: föydeki "HTTP2" ipucu eski Flower sürümleri içindir. Flower 1.44 Fleet API'si **HTTP/1.1 + protobuf gövde** kullanır. HTTP2 seçilirse paketler çözülmez.
+
+## TLS kaydında gösterilecekler (`E3_iid_seed42` / `tls`)
+
+| Filtre | Görülen |
+|---|---|
+| `ip.dst == 172.19.0.2 && tcp.dstport == 8000` | Hedef IP ve port. TLS'te de açıktadır. |
+| `tls.handshake.type == 1` | ClientHello: `supported_versions` = TLS 1.3, `key_share` (ECDHE), SNI. Düğümlerde SNI `superlink`'tir; IP ile bağlanan CLI ve ServerApp'te SNI yoktur. |
+| `tls.handshake.type == 2` | ServerHello: TLS 1.3, `TLS_AES_256_GCM_SHA384`. |
+| `tls.record.content_type == 23` | Şifreli uygulama kayıtları. Yalnızca uzunluk görünür. |
+| `http` | **Hiç paket yok.** HTTP istekleri TLS içinde taşınır. |
+
+TLS 1.3'te sunucu sertifikası ServerHello'dan sonra şifreli gelir. Bu yüzden `tls.handshake.type == 11` (Certificate) **görünmez**; TLS 1.2 olsaydı görünürdü. Sertifika zinciri ve SAN kanıtı ayrıca `evidence/tls/` altındadır (`openssl x509 -text`, `openssl verify`, `tls_report.json`).
+
+## Şifresiz kayıtta gösterilecekler (`E2_iid_seed42` / `plain`)
+
+| Filtre | Görülen |
+|---|---|
+| `http.request` | `POST /v1/fleet/register-node`, `activate-node`, `pull-messages`, `push-object`... Yöntem, yol ve başlıklar okunur. |
+| `http.request.uri contains "push-object"` | İstemcinin model güncellemesini gönderdiği istekler. |
+| `frame contains "train-loss"` | Protobuf gövdesindeki metrik adları ve yanındaki float değerler. |
+| *Follow → HTTP Stream* | Bir isteğin tamamı: başlıklar ve protobuf gövdesi. |
+
+**"Okunamaz ≠ şifreli".** Protobuf ikili bir *kodlamadır*: alan numarası + tip + değer. Şemayı bilen herkes `.proto` dosyasıyla (Flower açık kaynak) gövdeyi tam çözer; ağırlıklar ham float32 dizisidir. Şifreleme olduğunun kanıtı şunlardır:
+
+1. TLS kayıt başlığı (content type 23);
+2. el sıkışmasında anlaşılan AEAD şifre takımı;
+3. anahtar olmadan hiçbir alanın çözülememesi.
+
+## Trafik miktarı
+
+*Statistics → Conversations → TCP* bağlantı başına bayt sayısını, *Statistics → Protocol Hierarchy* TLS/HTTP oranını verir. Aynı sayılar `evidence/pcap/report.json` ve `results/traffic.csv` dosyalarında da vardır (`pcap_report`): E2 8,11 MB, E3 8,95 MB (+%10,3).
