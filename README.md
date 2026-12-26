@@ -79,10 +79,10 @@ root-certificates = "C:/.../bgt-donem-odevi/certificates/ca.crt"
 
 ## Deneyleri çalıştırma
 
-**E1, merkezi eğitim** (JSON'daki 3 seed):
+**E1, merkezi eğitim** (seed 42, 43 ve 44; `--seeds` verilmezse yalnızca JSON'daki seed 42 çalışır):
 
 ```powershell
-.venv\Scripts\python -m fedids.centralized
+.venv\Scripts\python -m fedids.centralized --seeds 42 43 44
 .venv\Scripts\python -m fedids.summary results/E1
 ```
 
