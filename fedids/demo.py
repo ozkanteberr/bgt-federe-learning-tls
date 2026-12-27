@@ -25,9 +25,9 @@ class Demo:
         self.args = args
         self.package = DataPackage.open(project_path("data_package"))
         self.client_ids = self.package.client_ids
-        malicious = int(self.package.config["poisoning"]["malicious_client_id"])
+        self.malicious = int(self.package.config["poisoning"]["malicious_client_id"])
         run = Run("DEMO", args.name, poison_rate=args.poison_rate, aggregation=args.aggregation)
-        self.stack = Stack(run, self.client_ids, malicious, print)
+        self.stack = Stack(run, self.client_ids, self.malicious, print)
         self.step_no = 0
 
     def step(self, title: str, command: str = "") -> None:
@@ -75,7 +75,8 @@ class Demo:
     def train(self) -> None:
         output_dir = "results/_demo"
         config = run_config_string(self.stack.run, self.args.seed, self.args.rounds, output_dir)
-        self.step(f"Federated training: {self.args.rounds} rounds, {self.args.aggregation}, client 1 poison rate {self.args.poison_rate}",
+        self.step(f"Federated training: {self.args.rounds} rounds, {self.args.aggregation}, "
+                  f"client {self.malicious} poison rate {self.args.poison_rate}",
                   f"flwr run . tls --stream --run-config '{config}'")
         subprocess.run([FLWR, "run", str(PROJECT_ROOT), "tls", "--stream", "--run-config", config],
                        cwd=PROJECT_ROOT, env=self.stack.env, timeout=1800)
