@@ -12,7 +12,7 @@ import time
 
 from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
-from fedids.runner import FLWR, Run, Stack, run_config_string
+from fedids.runner import FLWR, Run, Stack, run_config_string, stage_app
 from fedids.security import tls_evidence
 from fedids.security.auth_suite import evidence_line
 from fedids.security.node_keys import unregistered_node
@@ -77,8 +77,8 @@ class Demo:
         config = run_config_string(self.stack.run, self.args.seed, self.args.rounds, output_dir, self.args.local_epochs)
         self.step(f"Federated training: {self.args.rounds} rounds, {self.args.aggregation}, "
                   f"client {self.malicious} poison rate {self.args.poison_rate}",
-                  f"flwr run . tls --stream --run-config '{config}'")
-        subprocess.run([FLWR, "run", str(PROJECT_ROOT), "tls", "--stream", "--run-config", config],
+                  f"flwr run .flwr/app tls --stream --run-config '{config}'")
+        subprocess.run([FLWR, "run", str(stage_app()), "tls", "--stream", "--run-config", config],
                        cwd=PROJECT_ROOT, env=self.stack.env, timeout=1800)
         metrics = PROJECT_ROOT / output_dir / "DEMO" / self.args.name / f"seed_{self.args.seed}" / "metrics.json"
         deadline = time.monotonic() + 60

@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -14,6 +15,7 @@ from fedids.security.pcap_report import summarize
 COMPOSE = ["docker", "compose", "-f", str(PROJECT_ROOT / "docker" / "compose.yml")]
 ALL_PROFILES = ["--profile", "capture", "--profile", "negative"]
 FLWR = str(Path(sys.executable).with_name("flwr"))
+APP_FOLDER = PROJECT_ROOT / ".flwr" / "app"
 
 
 @dataclass(frozen=True)
@@ -134,6 +136,19 @@ class Stack:
 
     def save_logs(self, path: Path) -> None:
         path.write_text(self.sh(self.compose + ["logs", "--no-color", "--timestamps"], check=False).stdout, encoding="utf-8")
+
+
+def stage_app(target: Path = APP_FOLDER) -> Path:
+    """Copies just the app (pyproject.toml, fedids/, config/) and returns the copy, for live runs that must start quickly.
+
+    `flwr run .` visits every file of the project, .venv included, before it packs the same few files; that takes half a minute.
+    """
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True)
+    shutil.copy2(PROJECT_ROOT / "pyproject.toml", target)
+    for folder in ("fedids", "config"):
+        shutil.copytree(PROJECT_ROOT / folder, target / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    return target
 
 
 def run_config_string(run: Run, seed: int, rounds: int, output_dir: str, local_epochs: int = 0) -> str:

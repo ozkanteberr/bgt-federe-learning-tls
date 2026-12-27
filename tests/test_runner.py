@@ -1,7 +1,7 @@
 import tomllib
 from types import SimpleNamespace
 
-from fedids.runner import Run, experiment_plan, run_config_string
+from fedids.runner import Run, experiment_plan, run_config_string, stage_app
 
 
 def fake_package(rates: list[float]) -> SimpleNamespace:
@@ -27,3 +27,10 @@ def test_extra_boosting_runs_use_the_strongest_flip_rate_and_the_client_count_as
     assert [run.name for run in plan["E7"]] == ["fedavg_flip100_x4", "median_flip100_x4", "clip_flip100_x4"]
     assert all(run.poison_rate == 1.0 and run.attack_scale == 4.0 and run.secure for run in plan["E7"])
     assert all(run.attack_scale == 1.0 for name in ("E2", "E3", "E4", "E5", "E6") for run in plan[name])
+
+
+def test_staged_app_holds_the_code_but_no_data_or_keys(tmp_path):
+    staged = stage_app(tmp_path / "app")
+    assert {p.name for p in staged.iterdir()} == {"pyproject.toml", "fedids", "config"}
+    assert (staged / "fedids" / "fl" / "server_app.py").is_file()
+    assert not list(staged.rglob("*.csv")) and not list(staged.rglob("*.key")) and not list(staged.rglob("*.pem"))
