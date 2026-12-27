@@ -29,6 +29,13 @@ def test_verify_integrity_detects_tampering(synthetic_package):
         synthetic_package.verify_integrity()
 
 
+def test_verify_integrity_of_server_splits_does_not_need_the_training_file(synthetic_package):
+    synthetic_package.split_path("train").unlink()
+    synthetic_package.verify_integrity(("val", "test"))
+    with pytest.raises(FileNotFoundError):
+        synthetic_package.verify_integrity()
+
+
 @pytest.mark.skipif(not project_path("data_package").exists(), reason="instructor data package not present")
 def test_instructor_package_matches_published_counts():
     package = DataPackage.open(project_path("data_package"))

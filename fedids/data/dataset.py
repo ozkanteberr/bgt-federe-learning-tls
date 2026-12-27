@@ -1,5 +1,6 @@
 import hashlib
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -54,11 +55,9 @@ class DataPackage:
     def split_path(self, split: str) -> Path:
         return self.root / self.config["dataset"]["files"][split]
 
-    def verify_integrity(self) -> None:
-        corrupted = [
-            split for split, expected in self.config["dataset"]["sha256"].items()
-            if sha256_of(self.split_path(split)) != expected
-        ]
+    def verify_integrity(self, splits: Iterable[str] | None = None) -> None:
+        expected = self.config["dataset"]["sha256"]
+        corrupted = [split for split in splits or expected if sha256_of(self.split_path(split)) != expected[split]]
         if corrupted:
             raise ValueError(f"SHA-256 mismatch for splits: {', '.join(corrupted)}")
 

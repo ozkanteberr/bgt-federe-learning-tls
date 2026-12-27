@@ -77,7 +77,7 @@ def save_outputs(out_dir: Path, summary: dict, evaluator: CentralEvaluator, stra
 def main(grid: Grid, context: Context) -> None:
     run = context.run_config
     package = DataPackage.open(runtime_path(str(run["package-dir"])))
-    package.verify_integrity()
+    package.verify_integrity(("val", "test"))  # the training split is never mounted on the server
     federated = package.config["federated"]
     seed = int(run["seed"])
     rounds = int(run["num-server-rounds"]) or int(federated["num_rounds"])
