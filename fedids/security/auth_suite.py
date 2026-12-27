@@ -124,6 +124,27 @@ class Suite:
         self.refused_supernode(f"unregistered_node_{outsider}", f"keys/node_{outsider}",
                                "a SuperNode whose public key was never registered is refused")
 
+    def self_registration(self) -> None:
+        """An outsider on the client network tries to add its own key, then to join with it."""
+        outsider = unregistered_node(self.client_ids)
+        victim = self.stack.node_ids[self.client_ids[0]]
+        since = utc_now()
+        self.stack.env["INTRUDER_KEY"] = f"keys/node_{outsider}"
+        probe = self.stack.sh(self.stack.compose + [
+            "run", "--rm", "intruder", "python", "-m", "fedids.security.admin_probe", "--victim", str(victim)], check=False, timeout=120)
+        rows = json.loads(evidence_line(probe.stdout, ('[{"probe"',)) or "[]")
+        (self.out_dir / "management_requests.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+        status = self.node_status()
+        untouched = len(status) == len(self.client_ids) and set(status.values()) == {"online"}
+        summary = ", ".join(f"{r['probe']}={r['status']}" for r in rows)
+        self.record("negative", "outsider_management_requests",
+                    "without the administrator token no key can be registered, no client removed and no run started",
+                    bool(rows) and all(r["passed"] for r in rows) and untouched,
+                    f"{summary}; registered nodes still {len(status)}, all online: {untouched}",
+                    probe.stdout + probe.stderr, self.superlink_log(since), ("register-node HTTP/1.1\" 401",))
+        self.refused_supernode(f"unapproved_node_{outsider}_after_self_registration", f"keys/node_{outsider}",
+                               "the outsider is still refused after trying to register itself")
+
     def wrong_key(self) -> None:
         owner = self.client_ids[1]
         wrong_dir = KEYS / "wrong"
@@ -178,6 +199,7 @@ class Suite:
             self.positive()
             self.tls_handshakes()
             self.unregistered()
+            self.self_registration()
             self.wrong_key()
             self.revoked()
             self.bad_server_certificate("certificates/rogue", "rogue_ca_server", "CERTIFICATE_VERIFY_FAILED")

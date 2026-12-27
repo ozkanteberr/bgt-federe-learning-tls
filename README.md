@@ -46,6 +46,7 @@ SHA-256 bütünlüğünü doğrular. Yalnızca `train` istemcilere bölünür (I
 ```powershell
 .venv\Scripts\python -m fedids.security.certs
 .venv\Scripts\python -m fedids.security.node_keys
+.venv\Scripts\python -m fedids.security.admin_token
 ```
 
 `certs` şunları üretir:
@@ -54,7 +55,9 @@ SHA-256 bütünlüğünü doğrular. Yalnızca `train` istemcilere bölünür (I
 
 `node_keys` her istemci için EC SECP384R1 anahtar çifti üretir, ayrıca kayıt edilmeyecek bir fazladan düğüm ekler: `keys/node_<id>`, `keys/node_<id>.pub`.
 
-Bu klasörler `.gitignore`'dadır; **özel anahtar ve sertifika repoya girmez**.
+`admin_token` rastgele bir yönetici anahtarı üretir. Anahtar `keys/admin.token` dosyasından yalnızca SuperLink'e bağlanır; `flwr` CLI ise `.flwr/credentials.yaml` dosyasından okur ve yalnızca `127.0.0.1:8000` adresine gönderir.
+
+Bu klasörler `.gitignore`'dadır; **özel anahtar, yönetici anahtarı ve sertifika repoya girmez**.
 
 ### 3. Docker imajı ve CLI bağlantısı
 
@@ -69,13 +72,15 @@ Host'taki `flwr` CLI, `.flwr/config.toml` dosyasını kullanır (`FLWR_HOME=.flw
 default = "local"
 
 [superlink.local]
-address = "127.0.0.1:8000"
+address = "localhost:8000"
 insecure = true
 
 [superlink.tls]
 address = "127.0.0.1:8000"
 root-certificates = "C:/.../bgt-donem-odevi/certificates/ca.crt"
 ```
+
+Yönetici anahtarı adrese göre saklanır. Şifresiz `local` bağlantısı bu yüzden bilerek başka bir adla (`localhost`) yazılır: anahtar şifresiz bağlantıdan hiç gönderilmez.
 
 ## Deneyleri çalıştırma
 
@@ -156,7 +161,7 @@ Aynı seed, aynı istemci bölüşümünü, başlangıç ağırlıklarını (E1 
 Sonuçlar `evidence/auth/` altına yazılır:
 - `suite.json`: her test için beklenen, gözlenen hata satırı ve `server_evidence` (SuperLink günlüğündeki karşılığı);
 - test başına `.log`: istemci çıktısı ve aynı zaman aralığının SuperLink günlüğü;
-- `registered_nodes_superlink.log`, `supernode_list.json`, `forged_requests.json`.
+- `registered_nodes_superlink.log`, `supernode_list.json`, `forged_requests.json`, `management_requests.json`.
 
 TLS kanıtları `evidence/tls/` altındadır: `tls_report.json` (sertifika alanları, SAN, parmak izi, el sıkışması sonuçları), `openssl x509 -text` dökümleri ve `openssl_verify.txt`. Bunlar yalnızca açık sertifikalardır.
 
@@ -164,6 +169,8 @@ TLS kanıtları `evidence/tls/` altındadır: `tls_report.json` (sertifika alanl
 |---|---|---|---|
 | Pozitif ×4 | Kayıtlı `node_1..4` | Kabul edilir, `online` | `activate-node` HTTP 200 ×4 |
 | Negatif | Kayıtsız `node_5` | `[code: 2004] Failed to activate SuperNode` | `ApiError:2004`, HTTP 412 |
+| Negatif | Yönetici anahtarı olmayan `node_5`, istemci ağından (`admin_probe`): kendini kaydetme, tahmini anahtarla kaydetme, istemci silme, düğüm listeleme, eğitim başlatma, ServerApp görevini alma | HTTP 401; ServerApp görevi için 403 | `register-node` HTTP 401; dört istemci `online` kalır |
+| Negatif | Aynı `node_5` bu denemeden sonra bağlanır | `[code: 2004] Failed to activate SuperNode` | `ApiError:2004`, HTTP 412 |
 | Negatif | Yanlış özel anahtar: `node_2` olarak yapılandırılmış ama başka özel anahtar taşıyan gerçek SuperNode | `[code: 2004] Failed to activate SuperNode` | `ApiError:2004`, HTTP 412 |
 | Negatif | Yanlış özel anahtar (`auth_probe`): sahte imza, çalınmış node ID, eski imzanın tekrarı, imzadan sonra zaman damgası değiştirme | HTTP 401 `Invalid SuperNode authentication` | `send-node-heartbeat` HTTP 401 |
 | Negatif | Yetkisi kaldırılan düğüm (`flwr supernode unregister`) | Hemen düşer, yeniden başlayınca reddedilir, aynı anahtar yeniden kaydedilemez (`[code: 23]`) | `pull-messages` HTTP 401 |
@@ -208,8 +215,9 @@ Demo betiği her adımdan önce eşdeğer elle komutu yazdırır:
 3. dört açık anahtarı kaydeder ve dört SuperNode'u başlatır (`supernode list`);
 4. eğitimi çalıştırır (varsayılan 3 tur) ve son test ölçütlerini yazar;
 5. kayıtsız `node_5` reddini istemci ve sunucu satırıyla gösterir;
-6. güvenilmeyen CA'lı sunucuyu reddettirir;
-7. `--capture` verilmişse kaydı özetler ve açıklamalı pcapng'yi üretir.
+6. `node_5`'in yönetici anahtarı olmadan kendini kaydedemediğini gösterir;
+7. güvenilmeyen CA'lı sunucuyu reddettirir;
+8. `--capture` verilmişse kaydı özetler ve açıklamalı pcapng'yi üretir.
 
 Çıktılar `results/_demo/` altına yazılır (git dışında). `--pause` her adımda Enter bekler.
 
@@ -228,6 +236,7 @@ docker compose -f docker/compose.yml --env-file docker/tls.env down -v
 `register` satırı `node_2`, `node_3` ve `node_4` için tekrarlanır. Ek seçenekler:
 - Şifresiz mod için `docker/insecure.env` ve `local` bağlantısı kullanılır.
 - Zehirleme, saldırgan istemcinin kendi ayarıyla verilir: `$env:POISON_RATE_1="0.3"` (ölçekleme için `$env:ATTACK_SCALE_1="4"`). Sunucu bu değerleri göndermez; tehdit modeli gereği saldırgan kendi verisini ve gönderdiği güncellemeyi kontrol eder.
+- Kayıtsız istemcinin kendini kaydetme denemesi: `docker compose -f docker/compose.yml --env-file docker/tls.env --profile negative run --rm intruder python -m fedids.security.admin_probe`
 - Negatif profiller: `--profile negative` (intruder), `--profile capture` (tcpdump).
 
 ## Proje yapısı
@@ -236,7 +245,7 @@ docker compose -f docker/compose.yml --env-file docker/tls.env down -v
 fedids/
   data/        dataset.py (paket + bütünlük), partition.py (IID/Non-IID), poison.py
   fl/          client_app.py, server_app.py (merkezi val/test), strategies.py (FedAvg/medyan/kırpma + norm kaydı)
-  security/    certs.py, node_keys.py, auth_probe.py, auth_suite.py, tls_evidence.py, pcap_report.py, pcap_annotate.py
+  security/    certs.py, node_keys.py, admin_token.py, superlink.py (yönetim denetimi), auth_probe.py, admin_probe.py, auth_suite.py, tls_evidence.py, pcap_report.py, pcap_annotate.py
   model.py, training.py, metrics.py, plots.py, centralized.py (E1), runner.py (E2–E7), report.py, summary.py, env_info.py
   demo.py (canlı demo), package.py (teslim arşivi)
 docker/        Dockerfile (CPU torch), compose.yml, tls.env, insecure.env
@@ -246,7 +255,7 @@ tests/         pytest
 
 ## Notlar ve sınırlamalar
 
-- Flower 1.44'te Fleet, Control ve Runtime API'leri tek bir HTTP sunucusundan (port 8000) sunulur; TLS bu sunucuya uygulanır. SuperNode kimlik doğrulaması TLS gerektirir.
+- Flower 1.44'te Fleet, Control ve Runtime API'leri tek bir HTTP sunucusundan (port 8000) sunulur; TLS bu sunucuya uygulanır. SuperNode kimlik doğrulaması TLS gerektirir ve yalnızca Fleet API'sini korur. Bu yüzden SuperLink `fedids.security.superlink` ile başlatılır: Control API (anahtar kaydı, eğitim başlatma) yönetici anahtarı ister, Runtime API yalnızca konteynerin içinden erişilebilir. Şifresiz modda (E2) kimlik doğrulama ve yönetici anahtarı yoktur.
 - Sunucu TLS 1.3'ü müzakere eder; Flower'ın TLS 1.2'yi kapatan bir ayarı yoktur.
 - Flower 1.44 SuperLink'inin SQLite durumu nadiren bir güncellemeyi kaydederken `database is locked` hatası verir ve tur tamamlanmaz. Yürütücü böyle bir koşuyu 600 s sonra temiz dağıtımla yeniden başlatır (`--timeout`, `--retries`). Aynı tohumla koşu deterministik olduğu için sonuç değişmez.
 - `flwr supernode unregister` kalıcıdır: aynı açık anahtar yeniden kaydedilemez. Bu yüzden her koşu temiz durumla (`down -v`) başlar.

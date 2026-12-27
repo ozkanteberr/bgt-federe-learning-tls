@@ -12,7 +12,7 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     command: >
-      flower-superlink ${SUPERLINK_SECURITY}
+      python -m fedids.security.superlink ${SUPERLINK_SECURITY}
       --host 0.0.0.0 --port 8000
       --database /app/state/state.db
       --disable-runtime-dependency-installation
@@ -21,6 +21,7 @@ services:
       - ../certificates/ca.crt:/app/certificates/ca.crt:ro
       - ../${SERVER_CERT_DIR:-certificates}/server.pem:/app/certificates/server.pem:ro
       - ../${SERVER_CERT_DIR:-certificates}/server.key:/app/certificates/server.key:ro
+      - ../keys/admin.token:/app/keys/admin.token:ro
       - ../data/raw/FL_TLS_Ortak_Veri_v1/ortak_yapilandirma.json:/app/data/raw/FL_TLS_Ortak_Veri_v1/ortak_yapilandirma.json:ro
       - ../data/raw/FL_TLS_Ortak_Veri_v1/veri/val.csv:/app/data/raw/FL_TLS_Ortak_Veri_v1/veri/val.csv:ro
       - ../data/raw/FL_TLS_Ortak_Veri_v1/veri/test.csv:/app/data/raw/FL_TLS_Ortak_Veri_v1/veri/test.csv:ro
@@ -76,6 +77,7 @@ services:
     volumes:
       - ../certificates/ca.crt:/app/certificates/ca.crt:ro
       - ../${INTRUDER_KEY:-keys/node_5}:/app/keys/node_key:ro
+      - ../${INTRUDER_KEY:-keys/node_5}.pub:/app/keys/node_key.pub:ro
       - ../data/processed/client_${INTRUDER_PARTITION:-1}:/app/data/processed/client_${INTRUDER_PARTITION:-1}:ro
 
   capture:

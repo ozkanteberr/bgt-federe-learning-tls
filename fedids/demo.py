@@ -103,6 +103,11 @@ class Demo:
         logs = self.stack.sh(["docker", "logs", "--since", "60s", "fedids-superlink-1"], check=False)
         print(f"    SuperLink: {evidence_line(logs.stdout + logs.stderr, ('ApiError:2004', 'activate-node HTTP/1.1\" 412'))[:160]}")
 
+        self.step(f"Negative: node_{outsider} tries to register itself without the administrator token",
+                  "docker compose ... --profile negative run --rm intruder python -m fedids.security.admin_probe")
+        probe = self.stack.sh(self.stack.compose + ["run", "--rm", "intruder", "python", "-m", "fedids.security.admin_probe"], check=False)
+        print("\n".join(f"    {line}" for line in probe.stdout.splitlines() if line.startswith(("PASS", "FAIL"))))
+
         self.step("Negative: the SuperLink presents a certificate from an untrusted (rogue) CA",
                   "SERVER_CERT_DIR=certificates/rogue docker compose ... up -d --force-recreate superlink")
         self.stack.env["SERVER_CERT_DIR"] = "certificates/rogue"
