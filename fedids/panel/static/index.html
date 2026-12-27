@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FedIDS canlı panel</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/panel.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-live" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 000-16z" class="solid"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-no" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v5M12 16v.1"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
+</svg>
+<div class="shell">
+  <aside>
+    <div class="brand"><b>FedIDS</b><span>Federe saldırı tespiti</span></div>
+    <nav aria-label="Bölümler">
+      <a href="#egitim"><svg><use href="#i-live"/></svg>Canlı eğitim</a>
+      <a href="#guvenlik"><svg><use href="#i-shield"/></svg>Güvenlik denemeleri</a>
+      <a href="#veri"><svg><use href="#i-file"/></svg>Kendi verinle dene</a>
+      <a href="#rapor"><svg><use href="#i-bars"/></svg>Rapor sonuçları</a>
+      <a href="#kayit"><svg><use href="#i-term"/></svg>Komut kaydı</a>
+    </nav>
+    <div class="power">
+      <div class="status" role="status"><svg id="stateIcon"><use href="#i-wait"/></svg><span id="stateText">Bağlanıyor</span></div>
+      <button class="primary" id="start">Sistemi başlat</button>
+      <button id="stop">Sistemi kapat</button>
+      <button class="quiet" id="theme"><svg><use href="#i-theme"/></svg>Açık / koyu</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="banner" class="message" role="alert" hidden><svg><use href="#i-no"/></svg><span id="bannerText"></span><button class="quiet" id="bannerClose">Kapat</button></div>
+
+    <section class="page" id="p-egitim">
+      <header><div><h1>Canlı eğitim</h1><p>İstemciler modeli kendi verisiyle eğitir ve yalnızca ağırlıkları gönderir; sunucu bunları birleştirir.</p></div></header>
+      <div class="grid">
+        <article class="card w8"><h2>Sistem</h2><div id="system"></div></article>
+        <article class="card w4">
+          <h2>Eğitim ayarları</h2>
+          <div class="fields">
+            <label>Tur sayısı<input id="rounds" type="number" min="1" max="30" required></label>
+            <label>Yerel epoch<input id="epochs" type="number" min="1" max="20" required></label>
+            <label class="wide">Birleştirme yöntemi<select id="aggregation">
+              <option value="fedavg">FedAvg (ortalama)</option><option value="median">Medyan (savunma)</option><option value="clip">Norm kırpma (savunma)</option></select></label>
+            <label class="wide">İstemci 1'in saldırısı<select id="attack"></select></label>
+            <label>Tohum<input id="seed" type="number" min="0" required></label>
+            <div class="end"><button class="primary" id="train">Eğitimi başlat</button><button id="cancel" hidden>Durdur</button></div>
+          </div>
+        </article>
+        <div class="progress wfull" id="progress"><span id="trainText"></span><div class="bar"><i id="barFill"></i></div></div>
+        <div class="kpis wfull" id="kpis"></div>
+        <article class="card w4"><h2>Test F1</h2><p class="hint">1'e ne kadar yakınsa o kadar iyi</p><div id="chartF1"></div></article>
+        <article class="card w4"><h2>Test kaybı</h2><p class="hint">Ne kadar düşükse o kadar iyi</p><div id="chartLoss"></div></article>
+        <article class="card w4"><h2>Karışıklık matrisi</h2><p class="hint">Son turdaki model, test kümesi</p><div id="matrix"></div></article>
+        <details class="card wfull" id="roundsCard" hidden><summary>Tur tablosu</summary><div class="scroll" id="roundTable"></div></details>
+      </div>
+    </section>
+
+    <section class="page" id="p-guvenlik" hidden>
+      <header><div><h1>Güvenlik denemeleri</h1><p>Her deneme çalışan sisteme karşı yapılır. Kanıt satırları programların kendi çıktısıdır.</p></div><button class="primary" id="testAll">Dördünü de çalıştır</button></header>
+      <div class="grid" id="tests"></div>
+    </section>
+
+    <section class="page" id="p-veri" hidden>
+      <header><div><h1>Kendi verinle dene</h1><p id="fileHelp"></p></div></header>
+      <div class="grid">
+        <article class="card w4 top">
+          <h2>Dosya ve model</h2>
+          <div class="fields"><label class="wide">Model<select id="model"></select></label></div>
+          <div id="drop"><svg><use href="#i-up"/></svg><p>CSV dosyalarını buraya sürükle</p><button id="pick">Dosya seç</button><input id="files" type="file" accept=".csv,.txt,.tsv" multiple hidden></div>
+          <p class="hint" id="fileState" role="status"></p>
+        </article>
+        <div class="w8 stack" id="fileResults"><article class="card empty">Seçtiğin dosyaların sonuçları burada görünecek.</article></div>
+      </div>
+    </section>
+
+    <section class="page" id="p-rapor" hidden>
+      <header><div><h1>Rapor sonuçları</h1><p>Test kümesi, üç tohumun ortalaması (42, 43, 44). Kayıtlı koşulardan okunur, şu anki eğitimden gelmez.</p></div></header>
+      <div class="grid">
+        <article class="card w6"><h2>×4 büyütülmüş saldırıda F1</h2><p class="hint">Saldırgan güncellemesini 4 ile çarpar: FedAvg çöker, savunmalar korur</p><div id="compareAttack"></div></article>
+        <article class="card w6"><h2>Etiket çevirmede test kaybı</h2><p class="hint">Dikey eksen 0,040'tan başlar; farklar küçüktür</p><div id="compareLoss"></div></article>
+        <article class="card wfull"><h2>Bütün deneyler</h2><div class="scroll" id="compareTable"></div></article>
+      </div>
+    </section>
+
+    <section class="page" id="p-kayit" hidden>
+      <header><div><h1>Komut kaydı</h1><p>Panelin arkada çalıştırdığı komutlar ve çıktıları. Aynı komutlar terminalde elle de verilebilir.</p></div>
+        <label class="check"><input type="checkbox" id="onlyCommands">Yalnızca komutlar</label></header>
+      <div id="log" tabindex="0" aria-label="Komutlar ve çıktıları"></div>
+    </section>
+  </main>
+</div>
+<script src="/static/panel.js"></script>
+</body>
+</html>

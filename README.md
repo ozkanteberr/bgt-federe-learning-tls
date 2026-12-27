@@ -221,6 +221,40 @@ Demo betiği her adımdan önce eşdeğer elle komutu yazdırır:
 
 Çıktılar `results/_demo/` altına yazılır (git dışında). `--pause` her adımda Enter bekler.
 
+## Canlı panel
+
+```powershell
+.venv\Scripts\python -m fedids.panel
+```
+
+Tarayıcıda `http://127.0.0.1:8090` açılır. Panel ayrı bir benzetim değildir: aşağıdaki "Elle çalıştırma" komutlarını çalıştırır, verdiği komutları ve çıktılarını "Komut kaydı" sayfasında gösterir.
+- **Canlı eğitim:** tur sayısı, yerel epoch, birleştirme yöntemi, istemci 1'in saldırısı ve tohum seçilir; ölçütler her turda güncellenir.
+- **Güvenlik denemeleri:** sertifika denetimi, kayıtsız istemci, kendini kaydetme ve sahte sunucu.
+- **Kendi verinle dene:** eğitilmiş bir modelle dışarıdan gelen CSV dosyalarını değerlendirir.
+- **Rapor sonuçları:** kayıtlı deneylerin üç tohum ortalamaları.
+
+Panel yalnızca bu bilgisayardan erişilebilir ve başka web sayfalarından gelen istekleri reddeder. Sistemi "Sistemi kapat" düğmesi kapatır; terminaldeki Ctrl+C yalnızca paneli kapatır.
+
+`flwr run .` göndermeden önce `.venv` dahil bütün proje klasörünü tarar ve bu yaklaşık yarım dakika sürebilir. Panel ve demo bu yüzden yalnızca `pyproject.toml`, `fedids/` ve `config/` kopyasını (`.flwr/app`) gönderir; oluşan paket aynıdır.
+
+## Dışarıdan gelen veriyi değerlendirme
+
+```powershell
+.venv\Scripts\python -m fedids.evaluate_csv veri.csv
+.venv\Scripts\python -m fedids.evaluate_csv veri.csv --model results/E1/seed_42/model.pt
+```
+
+Model yeniden eğitilmez; ölçekleme parametreleri ortak JSON'dan okunur, dosyadan hesaplanmaz. Dosyada 39 özellik sütunu bulunmalıdır; sıra ve büyük/küçük harf fark etmez. `label` sütunu (0/1 ya da `BENIGN`/saldırı adı) varsa ölçütler ve türlere göre sonuçlar yazılır, yoksa yalnızca tahminler üretilir. Eksik ya da sonsuz değerli satırlar atlanır ve sayısı bildirilir. Kayıt kayıt tahminler `results/_demo/predictions/` altındadır.
+
+## Tur ve epoch sayısını değiştirme
+
+```powershell
+.venv\Scripts\python -m fedids.demo --rounds 4 --local-epochs 2
+.venv\Scripts\python -m fedids.centralized --seeds 42 --epochs 5
+```
+
+`--rounds` federe tur sayısı, `--local-epochs` her istemcinin bir turdaki epoch sayısı, `--epochs` merkezi eğitimin epoch sayısıdır. `flwr run` ile aynı ayarlar `num-server-rounds` ve `local-epochs` anahtarlarıdır; 0, ortak JSON'daki değeri kullanır. Bu denemeler `results/_demo/` altına yazılır, raporlanan sonuçları değiştirmez.
+
 ## Elle çalıştırma
 
 ```powershell
@@ -247,7 +281,8 @@ fedids/
   fl/          client_app.py, server_app.py (merkezi val/test), strategies.py (FedAvg/medyan/kırpma + norm kaydı)
   security/    certs.py, node_keys.py, admin_token.py, superlink.py (yönetim denetimi), auth_probe.py, admin_probe.py, auth_suite.py, tls_evidence.py, pcap_report.py, pcap_annotate.py
   model.py, training.py, metrics.py, plots.py, centralized.py (E1), runner.py (E2–E7), report.py, summary.py, env_info.py
-  demo.py (canlı demo), package.py (teslim arşivi)
+  panel/       canlı web paneli: controller.py (sistemi yönetir), server.py (yerel sunucu), static/ (sayfa)
+  demo.py (canlı demo), evaluate_csv.py (dışarıdan CSV), package.py (teslim arşivi)
 docker/        Dockerfile (CPU torch), compose.yml, tls.env, insecure.env
 config/        common.yaml (paket, işlenmiş veri ve sonuç yolları)
 tests/         pytest
