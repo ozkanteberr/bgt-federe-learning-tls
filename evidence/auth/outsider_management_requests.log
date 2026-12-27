@@ -1,0 +1,12 @@
+=== client side (SuperNode / probe output) ===
+PASS  register_own_key             HTTP 401
+PASS  register_with_guessed_token  HTTP 401
+PASS  unregister_a_client          HTTP 401
+PASS  list_nodes                   HTTP 401
+PASS  start_run                    HTTP 401
+PASS  take_serverapp_task          HTTP 403
+[{"probe": "register_own_key", "path": "/v1/control/register-node", "expected_status": 401, "status": 401, "passed": true}, {"probe": "register_with_guessed_token", "path": "/v1/control/register-node", "expected_status": 401, "status": 401, "passed": true}, {"probe": "unregister_a_client", "path": "/v1/control/unregister-node", "expected_status": 401, "status": 401, "passed": true}, {"probe": "list_nodes", "path": "/v1/control/list-nodes", "expected_status": 401, "status": 401, "passed": true}, {"probe": "start_run", "path": "/v1/control/start-run", "expected_status": 401, "status": 401, "passed": true}, {"probe": "take_serverapp_task", "path": "/v1/runtime/acquire-task", "expected_status": 403, "status": 403, "passed": true}]
+ Container fedids-superlink-1  Running
+
+=== server side (SuperLink log for this test) ===
+(empty)

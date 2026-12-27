@@ -17,12 +17,7 @@ INFO:     Waiting for application shutdown.
 INFO :      FastAPI lifespan: shutdown
 INFO:     Application shutdown complete.
 INFO:     Finished server process [1]
-INFO :      Starting Flower SuperExec
-WARNING :   Connection attempt failed, retrying in 0.76 seconds
-WARNING :   Connection attempt failed, retrying in 1.03 seconds
 
 
 === server side (SuperLink log for this test) ===
-2026-12-21T17:38:07.980526968Z 2026-12-21T17:38:07.980Z INFO [uvicorn.access] 172.19.0.7:37984 - "POST /v1/fleet/activate-node HTTP/1.1" 412
-2026-12-21T17:38:07.980470769Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEi6AMCylgnDl0nuFMSIjXT57lm90rnsen\nOQ/Pq1IVuFHAgz2NwGv3K51HvP/100tOIEVWsCv3VxOxFdygqq0HjTCRB3BlSRRA\nknl68bf/FU5VXSns+2OwtCGp2J17WuNb\n-----END PUBLIC KEY-----\n', exception: No SuperNode found with the given public key.
-
+(empty)

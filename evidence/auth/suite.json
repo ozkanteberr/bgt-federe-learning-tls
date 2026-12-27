@@ -3,7 +3,7 @@
     "kind": "positive",
     "test": "registered_node_1_online",
     "expected": "registered key is accepted and the node is online",
-    "observed": "node 2368049266334818938: online",
+    "observed": "node 10080667547870240230: online",
     "passed": true,
     "server_evidence": "4 x activate-node HTTP 200 in registered_nodes_superlink.log"
   },
@@ -11,7 +11,7 @@
     "kind": "positive",
     "test": "registered_node_2_online",
     "expected": "registered key is accepted and the node is online",
-    "observed": "node 5049333877091557942: online",
+    "observed": "node 13144121928863559988: online",
     "passed": true,
     "server_evidence": "4 x activate-node HTTP 200 in registered_nodes_superlink.log"
   },
@@ -19,7 +19,7 @@
     "kind": "positive",
     "test": "registered_node_3_online",
     "expected": "registered key is accepted and the node is online",
-    "observed": "node 10364263701424770172: online",
+    "observed": "node 16091305266117572635: online",
     "passed": true,
     "server_evidence": "4 x activate-node HTTP 200 in registered_nodes_superlink.log"
   },
@@ -27,7 +27,7 @@
     "kind": "positive",
     "test": "registered_node_4_online",
     "expected": "registered key is accepted and the node is online",
-    "observed": "node 1214916500816541722: online",
+    "observed": "node 6073643190959081095: online",
     "passed": true,
     "server_evidence": "4 x activate-node HTTP 200 in registered_nodes_superlink.log"
   },
@@ -58,7 +58,23 @@
     "expected": "a SuperNode whose public key was never registered is refused",
     "observed": "exit 1: [code: 2004] Failed to activate SuperNode.",
     "passed": true,
-    "server_evidence": "2026-12-21T17:38:07.980470769Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEi6AMCylgnDl0nuFMSIjXT57lm90rnsen\\nOQ/Pq1IVuFHAgz2NwGv3K51HvP/100tOIEVWsCv3VxOxFdygqq0HjTCRB3BlSRRA\\nknl68bf/FU5VXSns+2OwtCGp2J17WuNb\\n-----END PUBLIC KEY-----\\n', exception: No SuperNode found with the given public key."
+    "server_evidence": ""
+  },
+  {
+    "kind": "negative",
+    "test": "outsider_management_requests",
+    "expected": "without the administrator token no key can be registered, no client removed and no run started",
+    "observed": "register_own_key=401, register_with_guessed_token=401, unregister_a_client=401, list_nodes=401, start_run=401, take_serverapp_task=403; registered nodes still 4, all online: True",
+    "passed": true,
+    "server_evidence": ""
+  },
+  {
+    "kind": "negative",
+    "test": "unapproved_node_5_after_self_registration",
+    "expected": "the outsider is still refused after trying to register itself",
+    "observed": "exit 1: [code: 2004] Failed to activate SuperNode.",
+    "passed": true,
+    "server_evidence": ""
   },
   {
     "kind": "negative",
@@ -66,7 +82,7 @@
     "expected": "a SuperNode configured as client 2 but holding a different private key is refused",
     "observed": "exit 1: [code: 2004] Failed to activate SuperNode.",
     "passed": true,
-    "server_evidence": "2026-12-21T17:38:13.673625185Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE5vwRsXVA0OnTIKZiXzZp9zyEXBvG6SO9\\ntN6PVa8NdkhYkE7bSYffs/rrWYvk7rAOBTrO1GjF2ohksRPyCB/ft3Ba3nBL0WPk\\nNl5tJ+4gk0ttAT4hoDniny3uNbUsarf+\\n-----END PUBLIC KEY-----\\n', exception: No SuperNode found with the given public key."
+    "server_evidence": ""
   },
   {
     "kind": "negative",
@@ -74,7 +90,7 @@
     "expected": "Fleet API requests for node_2 that are not signed with its registered key get HTTP 401",
     "observed": "valid=200, forged_signature=401, stolen_node_id=401, replayed_old_signature=401, timestamp_swapped_after_signing=401",
     "passed": true,
-    "server_evidence": "2026-12-21T17:38:17.284757401Z 2026-12-21T17:38:17.284Z INFO [uvicorn.access] 172.19.0.1:33618 - \"POST /v1/fleet/send-node-heartbeat HTTP/1.1\" 401"
+    "server_evidence": ""
   },
   {
     "kind": "negative",
@@ -82,7 +98,7 @@
     "expected": "dropped, refused on restart, key cannot be re-registered",
     "observed": "running node exit 0, status unregistered; restart exit 1: [code: 2004] Failed to activate SuperNode.; re-register: \"error-message\": \"Using SuperLink: tls (127.0.0.1:8000)\\n\\n[code: 23] Public key already in use.\"",
     "passed": true,
-    "server_evidence": "2026-12-21T17:38:18.803081568Z 2026-12-21T17:38:18.802Z INFO [uvicorn.access] 172.19.0.4:43976 - \"POST /v1/fleet/pull-messages HTTP/1.1\" 401"
+    "server_evidence": "2026-12-27T18:51:36.205431420Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEt/8YJQYuuWZS9ezLrtgsUHDTWadIweVE\\nWw5MYlqdQQJXi7m7s8qiNN9ASg8V0N9fh5pI1b7B6WjqP1XLdI3bRFFWbHXuXlEL\\nCJgXUIP6EVS7pschp9SGiC/bA8AyyTvk\\n-----END PUBLIC KEY-----\\n', exception: No SuperNode found with the given public key."
   },
   {
     "kind": "tls",
@@ -90,7 +106,7 @@
     "expected": "registered node refuses the server (CERTIFICATE_VERIFY_FAILED)",
     "observed": "exit 1: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1011)",
     "passed": true,
-    "server_evidence": "2026-12-21T17:38:39.610117015Z ERROR :     SSL/TLS handshake error detected."
+    "server_evidence": ""
   },
   {
     "kind": "tls",
