@@ -36,6 +36,7 @@ experiment = "E3"
 run-name = ""
 seed = 42
 num-server-rounds = 0
+local-epochs = 0
 partition-scheme = "iid"
 aggregation = "fedavg"
 clip-norm = 0.0

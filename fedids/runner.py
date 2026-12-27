@@ -136,8 +136,9 @@ class Stack:
         path.write_text(self.sh(self.compose + ["logs", "--no-color", "--timestamps"], check=False).stdout, encoding="utf-8")
 
 
-def run_config_string(run: Run, seed: int, rounds: int, output_dir: str) -> str:
-    values = {"experiment": run.experiment, "run-name": run.name, "seed": seed, "num-server-rounds": rounds,
+def run_config_string(run: Run, seed: int, rounds: int, output_dir: str, local_epochs: int = 0) -> str:
+    """0 rounds or 0 local epochs means: use the value in the shared JSON."""
+    values = {"experiment": run.experiment, "run-name": run.name, "seed": seed, "num-server-rounds": rounds, "local-epochs": local_epochs,
               "partition-scheme": run.scheme, "aggregation": run.aggregation, "clip-norm": 0.0, "output-dir": output_dir}
     return " ".join(f"{k}={json.dumps(v)}" for k, v in values.items())
 

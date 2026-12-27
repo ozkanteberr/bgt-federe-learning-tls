@@ -18,7 +18,7 @@ def test_plan_follows_the_flip_rates_in_the_shared_config():
 
 def test_run_config_string_is_valid_toml():
     parsed = tomllib.loads("\n".join(run_config_string(Run("E6", "clip_flip30", aggregation="clip"), 43, 0, "results").split(" ")))
-    assert parsed == {"experiment": "E6", "run-name": "clip_flip30", "seed": 43, "num-server-rounds": 0,
+    assert parsed == {"experiment": "E6", "run-name": "clip_flip30", "seed": 43, "num-server-rounds": 0, "local-epochs": 0,
                       "partition-scheme": "iid", "aggregation": "clip", "clip-norm": 0.0, "output-dir": "results"}
 
 

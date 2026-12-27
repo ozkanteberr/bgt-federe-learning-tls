@@ -40,8 +40,9 @@ class CentralEvaluator:
         self.latest = {"round": server_round, "val": val, "test": test}
         self.history.append({"round": server_round, **{f"val_{k}": v for k, v in val.items()},
                              **{f"test_{k}": v for k, v in test.items()}})
-        log(INFO, "round %d  val_f1=%.4f val_fpr=%.4f  test_f1=%.4f test_recall=%.4f test_fpr=%.4f",
-            server_round, val["f1"], val["fpr"], test["f1"], test["attack_recall"], test["fpr"])
+        log(INFO, "round %d  val_f1=%.4f val_fpr=%.4f  test_f1=%.4f test_recall=%.4f test_fpr=%.4f  "
+            "test_loss=%.4f tn=%d fp=%d fn=%d tp=%d", server_round, val["f1"], val["fpr"], test["f1"], test["attack_recall"],
+            test["fpr"], test["loss"], test["tn"], test["fp"], test["fn"], test["tp"])
         return MetricRecord({f"val-{k}": float(val[k]) for k in ("loss", *REPORTED)})
 
 
@@ -94,7 +95,7 @@ def main(grid: Grid, context: Context) -> None:
     strategy = build_strategy(str(run["aggregation"]), float(run["clip-norm"]), len(package.client_ids))
     training_settings = {"learning-rate": float(federated["learning_rate"]),
                          "batch-size": int(federated["batch_size"]),
-                         "local-epochs": int(federated["local_epochs"])}
+                         "local-epochs": int(run["local-epochs"]) or int(federated["local_epochs"])}
 
     started = time.perf_counter()
     result = strategy.start(grid=grid, initial_arrays=initial_arrays, num_rounds=rounds,

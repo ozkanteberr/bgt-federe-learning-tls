@@ -74,7 +74,7 @@ class Demo:
 
     def train(self) -> None:
         output_dir = "results/_demo"
-        config = run_config_string(self.stack.run, self.args.seed, self.args.rounds, output_dir)
+        config = run_config_string(self.stack.run, self.args.seed, self.args.rounds, output_dir, self.args.local_epochs)
         self.step(f"Federated training: {self.args.rounds} rounds, {self.args.aggregation}, "
                   f"client {self.malicious} poison rate {self.args.poison_rate}",
                   f"flwr run . tls --stream --run-config '{config}'")
@@ -143,6 +143,7 @@ class Demo:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--local-epochs", type=int, default=0, help="Epochs per client per round; 0 uses the JSON local_epochs")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--aggregation", choices=["fedavg", "median", "clip"], default="fedavg")
     parser.add_argument("--poison-rate", type=float, default=0.0)
