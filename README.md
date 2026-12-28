@@ -147,7 +147,7 @@ Aynı seed, aynı istemci bölüşümünü, başlangıç ağırlıklarını (E1 
 Ürettiği dosyalar:
 - `results/summary.md` ve `summary_all.csv`: ortalama ± örneklem std;
 - `comparisons.csv`: aynı seed'ler arasında eşleştirilmiş fark ve paired t-test;
-- `traffic.csv`: bayt, paket ve süre;
+- `traffic.csv`: dört istemci ile SuperLink arasındaki bayt ve paket sayısı, süre (konteyner içi trafik ayrı sütunda);
 - `results/figures/` altında `learning_curves.png`, `poisoning_defense.png`, `update_norms.png`, `boosting_attack.png` (E7) ve `confusion_matrices.png`.
 
 ## Güvenlik testleri

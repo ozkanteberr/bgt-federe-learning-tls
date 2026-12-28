@@ -73,3 +73,13 @@ plain.annotated.pcapng: 36 commented frames
 tls.annotated.pcapng: 18 commented frames
 E2_iid_seed42.annotated.pcapng: 36 commented frames
 E3_iid_seed42.annotated.pcapng: 18 commented frames
+
+## Only the four clients (172.19.0.3-172.19.0.6): frames and bytes on the wire, without loopback (ServerApp) and the host CLI
+$ tshark -r <capture> -Y '(ip.src in {172.19.0.3 .. 172.19.0.6} || ip.dst in {172.19.0.3 .. 172.19.0.6}) && tcp.port == 8000' -T fields -e frame.len
+E2_iid_seed42  10612 frames  4763843 bytes
+E2_iid_seed43  10788 frames  4870074 bytes
+E2_iid_seed44  10713 frames  4910860 bytes
+E3_iid_seed42  10624 frames  5417396 bytes
+E3_iid_seed43  10748 frames  5477979 bytes
+E3_iid_seed44  10671 frames  5457456 bytes
+E3_iid_seed42, same filter: 93 ServerHellos (0x0304 0x1302), 6763 encrypted records (opaque_type 23)

@@ -50,14 +50,25 @@ TLS 1.3'te sunucu sertifikası ServerHello'dan sonra şifreli gelir. Bu yüzden 
 ## tshark ile bağımsız doğrulama
 
 Kendi ayrıştırıcımızın (`pcap_report`) sayıları Wireshark 5.0.1 / tshark ile ayrıca doğrulandı. Komutlar ve çıktılar [`tshark_checks.txt`](tshark_checks.txt) dosyasındadır. E3 tohum 42 sonuçları:
-- 123 ServerHello'nun hepsi `0x0304` (TLS 1.3) / `0x1302` (TLS_AES_256_GCM_SHA384);
+- 123 ServerHello'nun (93'ü dört istemcinin) hepsi `0x0304` (TLS 1.3) / `0x1302` (TLS_AES_256_GCM_SHA384);
 - SNI: 93 `superlink`, 30 boş;
 - açıkta Certificate mesajı: 0;
-- şifreli kayıt: 11.779 (opaque_type 23);
+- şifreli kayıt: 11.779, bunun 6.763'ü dört istemcinin (opaque_type 23);
 - port 8000 HTTP olarak zorlanınca çözülen istek: 0.
 
 E2'de ise tüm HTTP/1.1 istek yolları sayılabiliyor (641 `pull-object`, 640 `push-object`...). Dört açıklamalı pcapng'deki yorumlar da tshark'ta okunuyor.
 
 ## Trafik miktarı
 
-*Statistics → Conversations → TCP* bağlantı başına bayt sayısını, *Statistics → Protocol Hierarchy* TLS/HTTP oranını verir. Aynı sayılar `evidence/pcap/report.json` ve `results/traffic.csv` dosyalarında da vardır (`pcap_report`): E2 8,11 MB, E3 8,95 MB (+%10,3).
+*Statistics → Conversations → TCP* bağlantı başına bayt sayısını, *Statistics → Protocol Hierarchy* TLS/HTTP oranını verir. Aynı sayılar `evidence/pcap/report.json` ve `results/traffic.csv` dosyalarında da vardır (`pcap_report`).
+
+Yakalama SuperLink konteynerinin içinden yapıldığı için üç ayrı trafik içerir. TLS bedeli yalnızca ilk satırdan hesaplanır (üç tohum ortalaması):
+
+| Kaynak | E2 | E3 | Fark |
+|---|---|---|---|
+| Dört istemci (172.19.0.3–172.19.0.6) | 4,85 MB | 5,45 MB | **+%12,4** |
+| Konteynerin içindeki ServerApp (127.0.0.1) | 3,11 MB | 3,29 MB | +%5,9 |
+| Ana makinedeki `flwr` komutları (172.19.0.1) | 0,15 MB | 0,20 MB | +%34,0 |
+| Yakalamanın tamamı | 8,11 MB | 8,95 MB | +%10,3 |
+
+Yalnızca istemci trafiğini gösteren filtre: `ip.addr in {172.19.0.3 .. 172.19.0.6}`

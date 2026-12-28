@@ -69,3 +69,20 @@ def test_traffic_is_split_by_direction_with_endpoints(tmp_path):
     assert report["wire_bytes"] == sum(len(frame) for frame in frames)
     assert report["server_endpoints"] == ["10.0.0.2:8000"]
     assert report["client_addresses"] == ["10.0.0.3"]
+
+
+def test_loopback_and_host_cli_are_not_counted_as_client_traffic(tmp_path):
+    loopback, gateway = bytes([127, 0, 0, 1]), bytes([10, 0, 0, 1])
+    sizes = {CLIENT: 10, loopback: 200, gateway: 3000}
+    frames = [sll2_tcp_frame(address, 40000, loopback if address == loopback else SERVER, 8000, 1, b"train-loss".ljust(size, b"x"))
+              for address, size in sizes.items()]
+    frames.append(sll2_tcp_frame(SERVER, 8000, CLIENT, 40000, 1, b"y" * 30))
+    write_pcap(tmp_path / "peers.pcap", frames)
+
+    report = summarize(tmp_path / "peers.pcap")
+
+    assert report["peers"]["clients"] == {"tcp_packets": 2, "wire_bytes": len(frames[0]) + len(frames[3]), "plaintext_markers": 1,
+                                          "to_server_wire_bytes": len(frames[0]), "from_server_wire_bytes": len(frames[3])}
+    assert report["peers"]["superlink_internal"]["wire_bytes"] == len(frames[1])
+    assert report["peers"]["host_cli"]["wire_bytes"] == len(frames[2])
+    assert sum(peer["wire_bytes"] for peer in report["peers"].values()) == report["wire_bytes"]

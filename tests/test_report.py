@@ -4,7 +4,7 @@ import json
 import pytest
 
 from fedids.report import (comparison_plan, markdown, mean_confusion, paired_comparison, plot_confusion_matrices,
-                           plot_learning_curves, plot_poisoning, summary_rows)
+                           plot_learning_curves, plot_poisoning, summary_rows, traffic_rows)
 
 SEEDS = (42, 43, 44)
 
@@ -56,3 +56,17 @@ def test_confusion_matrix_is_averaged_over_seeds(results):
     assert mean_confusion(results / "E5/flip30").tolist() == [[99, 1], [pytest.approx(9.67, abs=0.01), pytest.approx(90.33, abs=0.01)]]
     plot_confusion_matrices(results, results)
     assert (results / "confusion_matrices.png").exists()
+
+
+def test_traffic_table_counts_only_client_traffic_and_the_captured_run_time(tmp_path):
+    for experiment, size in (("E2", 1_000_000), ("E3", 1_120_000)):
+        folder = tmp_path / experiment / "iid" / "seed_42"
+        folder.mkdir(parents=True)
+        clients = {"tcp_packets": 5, "wire_bytes": size, "to_server_wire_bytes": size // 2, "from_server_wire_bytes": size // 2}
+        traffic = {"wire_bytes": 9_000_000, "run_seconds": 150.0, "peers": {"clients": clients}, "tls_server_hellos": []}
+        record = {"connection": "local", "flwr_run_seconds": 999.0, "traffic": traffic}
+        (folder / "runner.json").write_text(json.dumps(record), encoding="utf-8")
+    rows = traffic_rows(tmp_path)
+    assert [r["wire_bytes_mean"] for r in rows] == [1_000_000, 1_120_000]
+    assert rows[0]["seconds_mean"] == 150.0 and rows[0]["whole_capture_wire_bytes_mean"] == 9_000_000
+    assert "TLS adds 12.0% to the client-server traffic" in markdown([], [], rows)

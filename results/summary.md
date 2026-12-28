@@ -42,9 +42,11 @@
 | median benefit under boosted flip100_x4 | +0.9900 ± 0.0003 | +0.9815 ± 0.0002 | +0.0009 ± 0.0006 | -1.1456 ± 0.0893 | 0.000 | 0.000 | 0.002 |
 | clip benefit under boosted flip100_x4 | +0.9900 ± 0.0003 | +0.9815 ± 0.0002 | +0.0009 ± 0.0006 | -1.1444 ± 0.0889 | 0.000 | 0.000 | 0.002 |
 
-## Network cost (whole 10-round run, captured at the SuperLink)
+## Network cost (whole 10-round run, traffic between the four clients and the SuperLink)
 
-| Experiment | Mode | Runs | Packets | Wire MB | Run seconds | Plaintext markers | Negotiated |
-|---|---|---|---|---|---|---|---|
-| E2 | local | 3 | 18200 ± 205 | 8.11 ± 0.12 | 166 ± 15 | 37070 | none |
-| E3 | tls | 3 | 18253 ± 70 | 8.95 ± 0.04 | 153 ± 8 | 0 | TLS 1.3 TLS_AES_256_GCM_SHA384 |
+| Experiment | Mode | Runs | Packets | Wire MB | Client to server MB | Server to client MB | Whole capture MB | Run seconds | Plaintext markers / run | Negotiated |
+|---|---|---|---|---|---|---|---|---|---|---|
+| E2 | local | 3 | 10704 ± 88 | 4.85 ± 0.08 | 2.75 | 2.09 | 8.11 | 158 ± 12 | 8089 | none |
+| E3 | tls | 3 | 10681 ± 63 | 5.45 ± 0.03 | 2.99 | 2.46 | 8.95 | 147 ± 2 | 0 | TLS 1.3 TLS_AES_256_GCM_SHA384 |
+
+TLS adds 12.4% to the client-server traffic (E3 vs E2).

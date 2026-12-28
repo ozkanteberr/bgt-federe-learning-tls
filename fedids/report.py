@@ -87,6 +87,7 @@ def boosting_runs(results: Path) -> list[Path]:
 
 
 def traffic_rows(results: Path) -> list[dict]:
+    """Traffic between the four clients and the SuperLink; the capture also holds loopback and host CLI packets."""
     rows = []
     for experiment in ("E2", "E3"):
         records = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((results / experiment).glob("*/seed_*/runner.json"))]
@@ -94,10 +95,11 @@ def traffic_rows(results: Path) -> list[dict]:
         if not records:
             continue
         row = {"experiment": experiment, "connection": records[0]["connection"], "runs": len(records)}
-        for key in ("tcp_packets", "wire_bytes", "tcp_payload_bytes"):
-            row[f"{key}_mean"], row[f"{key}_std"] = mean_std([r["traffic"][key] for r in records])
-        row["seconds_mean"], row["seconds_std"] = mean_std([r["flwr_run_seconds"] for r in records])
-        row["plaintext_markers"] = sum(sum(r["traffic"]["plaintext_markers"].values()) for r in records)
+        clients = [r["traffic"]["peers"]["clients"] for r in records]
+        for key in ("tcp_packets", "wire_bytes", "to_server_wire_bytes", "from_server_wire_bytes", "plaintext_markers"):
+            row[f"{key}_mean"], row[f"{key}_std"] = mean_std([c.get(key, 0) for c in clients])
+        row["whole_capture_wire_bytes_mean"], row["whole_capture_wire_bytes_std"] = mean_std([r["traffic"]["wire_bytes"] for r in records])
+        row["seconds_mean"], row["seconds_std"] = mean_std([r["traffic"]["run_seconds"] for r in records])
         hellos = {f"{h['version']} {h['cipher_suite']}" for r in records for h in r["traffic"]["tls_server_hellos"]}
         row["tls_negotiated"] = "; ".join(sorted(hellos)) or "none"
         rows.append(row)
@@ -113,6 +115,11 @@ def write_csv(rows: list[dict], path: Path) -> None:
         writer.writerows(rows)
 
 
+def tls_overhead(traffic: list[dict]) -> str:
+    size = {t["experiment"]: t["wire_bytes_mean"] for t in traffic}
+    return f"TLS adds {100 * (size['E3'] / size['E2'] - 1):.1f}% to the client-server traffic (E3 vs E2)." if {"E2", "E3"} <= size.keys() else ""
+
+
 def markdown(rows: list[dict], comparisons: list[dict], traffic: list[dict]) -> str:
     lines = ["# Results (test set, mean ± sample std over seeds)", "",
              "| Run | Seeds | Accuracy | Precision | Attack recall | F1 | FPR | BCE loss | Seconds |", "|---|---|---|---|---|---|---|---|---|"]
@@ -125,13 +132,17 @@ def markdown(rows: list[dict], comparisons: list[dict], traffic: list[dict]) -> 
         lines.append(f"| {c['comparison']} | " + " | ".join(f"{c[f'{m}_delta']:+.4f} ± {c[f'{m}_delta_std']:.4f}" for m in COMPARED)
                      + "".join(f" | {c[f'{m}_p_paired']:.3f}" for m in ("f1", "attack_recall", "loss")) + " |")
     if traffic:
-        lines += ["", "## Network cost (whole 10-round run, captured at the SuperLink)", "",
-                  "| Experiment | Mode | Runs | Packets | Wire MB | Run seconds | Plaintext markers | Negotiated |", "|---|---|---|---|---|---|---|---|"]
+        lines += ["", "## Network cost (whole 10-round run, traffic between the four clients and the SuperLink)", "",
+                  "| Experiment | Mode | Runs | Packets | Wire MB | Client to server MB | Server to client MB | Whole capture MB | Run seconds | "
+                  "Plaintext markers / run | Negotiated |", "|---|---|---|---|---|---|---|---|---|---|---|"]
         for t in traffic:
             lines.append(f"| {t['experiment']} | {t['connection']} | {t['runs']} | {t['tcp_packets_mean']:.0f} ± {t['tcp_packets_std']:.0f} | "
-                         f"{t['wire_bytes_mean'] / 1e6:.2f} ± {t['wire_bytes_std'] / 1e6:.2f} | {t['seconds_mean']:.0f} ± {t['seconds_std']:.0f} | "
-                         f"{t['plaintext_markers']} | {t['tls_negotiated']} |")
-    return "\n".join(lines) + "\n"
+                         f"{t['wire_bytes_mean'] / 1e6:.2f} ± {t['wire_bytes_std'] / 1e6:.2f} | "
+                         f"{t['to_server_wire_bytes_mean'] / 1e6:.2f} | {t['from_server_wire_bytes_mean'] / 1e6:.2f} | "
+                         f"{t['whole_capture_wire_bytes_mean'] / 1e6:.2f} | {t['seconds_mean']:.0f} ± {t['seconds_std']:.0f} | "
+                         f"{t['plaintext_markers_mean']:.0f} | {t['tls_negotiated']} |")
+        lines += ["", tls_overhead(traffic)]
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def round_history(run_dir: Path, column: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

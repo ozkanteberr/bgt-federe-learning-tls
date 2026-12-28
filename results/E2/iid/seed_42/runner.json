@@ -7,6 +7,53 @@
     "capture": "E2_iid_seed42.pcap",
     "tcp_packets": 18013,
     "wire_bytes": 7969750,
+    "directions": {
+      "to_server": {
+        "packets": 9057,
+        "wire_bytes": 4288795,
+        "payload_bytes": 3635727
+      },
+      "from_server": {
+        "packets": 8956,
+        "wire_bytes": 3680955,
+        "payload_bytes": 3035071
+      }
+    },
+    "peers": {
+      "clients": {
+        "tcp_packets": 10612,
+        "wire_bytes": 4763843,
+        "to_server_wire_bytes": 2752992,
+        "from_server_wire_bytes": 2010851,
+        "plaintext_markers": 8062
+      },
+      "host_cli": {
+        "tcp_packets": 76,
+        "wire_bytes": 132855,
+        "to_server_wire_bytes": 116156,
+        "from_server_wire_bytes": 16699,
+        "plaintext_markers": 97
+      },
+      "superlink_internal": {
+        "tcp_packets": 7325,
+        "wire_bytes": 3073052,
+        "to_server_wire_bytes": 1419647,
+        "from_server_wire_bytes": 1653405,
+        "plaintext_markers": 4123
+      }
+    },
+    "server_endpoints": [
+      "127.0.0.1:8000",
+      "172.19.0.2:8000"
+    ],
+    "client_addresses": [
+      "127.0.0.1",
+      "172.19.0.1",
+      "172.19.0.3",
+      "172.19.0.4",
+      "172.19.0.5",
+      "172.19.0.6"
+    ],
     "tcp_payload_bytes": 6669928,
     "tls_records": {},
     "tls_application_data_bytes": 0,
@@ -32,6 +79,7 @@
       "/v1/fleet/activate-node": 4,
       "/v1/fleet/get-run": 4,
       "/v1/fleet/get-fab": 4
-    }
+    },
+    "run_seconds": 154.29660899999726
   }
 }

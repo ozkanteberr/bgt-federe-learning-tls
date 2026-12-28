@@ -68,6 +68,7 @@ def tcp_segment(linktype: int, frame: bytes):
 def reassemble(path: Path, server_port: int):
     segments = defaultdict(dict)
     directions = {direction: Counter() for direction in ("to_server", "from_server")}
+    peers = defaultdict(Counter)
     for linktype, frame in read_packets(path):
         parsed = tcp_segment(linktype, frame)
         if parsed is None:
@@ -75,7 +76,9 @@ def reassemble(path: Path, server_port: int):
         flow, seq, payload = parsed
         if server_port not in (flow[1], flow[3]):
             continue
-        direction = directions["to_server" if flow[3] == server_port else "from_server"]
+        way = "to_server" if flow[3] == server_port else "from_server"
+        direction, peer = directions[way], peers[peer_group(flow[0] if way == "to_server" else flow[2])]
+        peer.update({"tcp_packets": 1, "wire_bytes": len(frame), f"{way}_wire_bytes": len(frame)})
         direction["packets"] += 1
         direction["wire_bytes"] += len(frame)
         direction["payload_bytes"] += len(payload)
@@ -85,11 +88,23 @@ def reassemble(path: Path, server_port: int):
         flow: b"".join(chunks[seq] for seq in sorted(chunks))
         for flow, chunks in segments.items()
     }
-    return streams, {direction: dict(counts) for direction, counts in directions.items()}
+    return streams, {direction: dict(counts) for direction, counts in directions.items()}, peers
 
 
 def endpoint(address: bytes, port: int) -> str:
     return f"{ipaddress.ip_address(address)}:{port}"
+
+
+def peer_group(address: bytes) -> str:
+    """Who talks to the SuperLink: only `clients` is client-server traffic.
+
+    The capture runs inside the SuperLink container, so it also sees the ServerApp process of that container (loopback)
+    and the flwr CLI of the host, which arrives from the gateway of the Docker bridge (its first address).
+    """
+    ip = ipaddress.ip_address(address)
+    if ip.is_loopback:
+        return "superlink_internal"
+    return "host_cli" if ip.version == 4 and address[-1] == 1 else "clients"
 
 
 def tls_records(stream: bytes):
@@ -137,7 +152,7 @@ def client_hello_sni(body: bytes) -> str | None:
 
 
 def summarize(path: Path, server_port: int = 8000) -> dict:
-    streams, directions = reassemble(path, server_port)
+    streams, directions, peers = reassemble(path, server_port)
     servers = {endpoint(*flow[2:]) for flow in streams if flow[3] == server_port}
     clients = {str(ipaddress.ip_address(flow[0])) for flow in streams if flow[3] == server_port}
     record_counts = Counter()
@@ -147,15 +162,19 @@ def summarize(path: Path, server_port: int = 8000) -> dict:
     markers = Counter()
     fleet_calls = Counter()
     for flow, stream in streams.items():
+        peer = peers[peer_group(flow[0] if flow[3] == server_port else flow[2])]
         for marker in PLAINTEXT_MARKERS:
             markers[marker.decode()] += stream.count(marker)
+            peer["plaintext_markers"] += stream.count(marker)
         fleet_calls.update(call.decode() for call in FLEET_CALL.findall(stream))
         for content_type, body in tls_records(stream):
             record_counts[TLS_CONTENT_TYPES[content_type]] += 1
             if content_type == 23:
                 encrypted_bytes += len(body)
+                peer["tls_application_records"] += 1
             elif content_type == 22 and body[:1] == b"\x02" and flow[1] == server_port:
                 handshakes[tuple(server_hello_facts(body).items())] += 1
+                peer["tls_handshakes"] += 1
             elif content_type == 22 and body[:1] == b"\x01":
                 server_names[client_hello_sni(body)] += 1
     return {
@@ -163,6 +182,7 @@ def summarize(path: Path, server_port: int = 8000) -> dict:
         "tcp_packets": sum(d.get("packets", 0) for d in directions.values()),
         "wire_bytes": sum(d.get("wire_bytes", 0) for d in directions.values()),
         "directions": directions,
+        "peers": {group: dict(counts) for group, counts in sorted(peers.items())},
         "server_endpoints": sorted(servers),
         "client_addresses": sorted(clients),
         "tcp_payload_bytes": sum(len(s) for s in streams.values()),

@@ -220,7 +220,7 @@ def execute(run: Run, seed: int, package: DataPackage, args: argparse.Namespace)
               "flwr_run_seconds": elapsed}
     if capture and ok:
         pcap = PROJECT_ROOT / "evidence" / "pcap" / f"{capture}.pcap"
-        record["traffic"] = summarize(pcap)
+        record["traffic"] = {**summarize(pcap), "run_seconds": elapsed}
     elif "traffic" in earlier:
         record["traffic"] = earlier["traffic"]  # a rerun without capture keeps the measured traffic of the captured run
     (out_dir / "runner.json").write_text(json.dumps(record, indent=2), encoding="utf-8")

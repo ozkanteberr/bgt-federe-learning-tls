@@ -15,6 +15,29 @@
         "payload_bytes": 1011094
       }
     },
+    "peers": {
+      "clients": {
+        "tcp_packets": 2849,
+        "wire_bytes": 1361183,
+        "to_server_wire_bytes": 639788,
+        "from_server_wire_bytes": 721395,
+        "plaintext_markers": 2048
+      },
+      "host_cli": {
+        "tcp_packets": 49,
+        "wire_bytes": 101476,
+        "to_server_wire_bytes": 94741,
+        "from_server_wire_bytes": 6735,
+        "plaintext_markers": 38
+      },
+      "superlink_internal": {
+        "tcp_packets": 2030,
+        "wire_bytes": 831932,
+        "to_server_wire_bytes": 370536,
+        "from_server_wire_bytes": 461396,
+        "plaintext_markers": 1175
+      }
+    },
     "server_endpoints": [
       "127.0.0.1:8000",
       "172.19.0.2:8000"
@@ -68,6 +91,35 @@
         "packets": 2500,
         "wire_bytes": 1348945,
         "payload_bytes": 1168425
+      }
+    },
+    "peers": {
+      "clients": {
+        "tcp_packets": 2921,
+        "wire_bytes": 1556926,
+        "to_server_wire_bytes": 743613,
+        "from_server_wire_bytes": 813313,
+        "plaintext_markers": 0,
+        "tls_application_records": 1812,
+        "tls_handshakes": 34
+      },
+      "host_cli": {
+        "tcp_packets": 127,
+        "wire_bytes": 119515,
+        "to_server_wire_bytes": 102578,
+        "from_server_wire_bytes": 16937,
+        "plaintext_markers": 0,
+        "tls_application_records": 70,
+        "tls_handshakes": 5
+      },
+      "superlink_internal": {
+        "tcp_packets": 2281,
+        "wire_bytes": 951831,
+        "to_server_wire_bytes": 433136,
+        "from_server_wire_bytes": 518695,
+        "plaintext_markers": 0,
+        "tls_application_records": 1484,
+        "tls_handshakes": 8
       }
     },
     "server_endpoints": [
@@ -127,6 +179,29 @@
         "payload_bytes": 3035071
       }
     },
+    "peers": {
+      "clients": {
+        "tcp_packets": 10612,
+        "wire_bytes": 4763843,
+        "to_server_wire_bytes": 2752992,
+        "from_server_wire_bytes": 2010851,
+        "plaintext_markers": 8062
+      },
+      "host_cli": {
+        "tcp_packets": 76,
+        "wire_bytes": 132855,
+        "to_server_wire_bytes": 116156,
+        "from_server_wire_bytes": 16699,
+        "plaintext_markers": 97
+      },
+      "superlink_internal": {
+        "tcp_packets": 7325,
+        "wire_bytes": 3073052,
+        "to_server_wire_bytes": 1419647,
+        "from_server_wire_bytes": 1653405,
+        "plaintext_markers": 4123
+      }
+    },
     "server_endpoints": [
       "127.0.0.1:8000",
       "172.19.0.2:8000"
@@ -180,6 +255,29 @@
         "packets": 9224,
         "wire_bytes": 3829853,
         "payload_bytes": 3164533
+      }
+    },
+    "peers": {
+      "clients": {
+        "tcp_packets": 10788,
+        "wire_bytes": 4870074,
+        "to_server_wire_bytes": 2758385,
+        "from_server_wire_bytes": 2111689,
+        "plaintext_markers": 8104
+      },
+      "host_cli": {
+        "tcp_packets": 82,
+        "wire_bytes": 155421,
+        "to_server_wire_bytes": 138514,
+        "from_server_wire_bytes": 16907,
+        "plaintext_markers": 105
+      },
+      "superlink_internal": {
+        "tcp_packets": 7549,
+        "wire_bytes": 3152691,
+        "to_server_wire_bytes": 1451434,
+        "from_server_wire_bytes": 1701257,
+        "plaintext_markers": 4245
       }
     },
     "server_endpoints": [
@@ -237,6 +335,29 @@
         "payload_bytes": 3204478
       }
     },
+    "peers": {
+      "clients": {
+        "tcp_packets": 10713,
+        "wire_bytes": 4910860,
+        "to_server_wire_bytes": 2753386,
+        "from_server_wire_bytes": 2157474,
+        "plaintext_markers": 8100
+      },
+      "host_cli": {
+        "tcp_packets": 83,
+        "wire_bytes": 168147,
+        "to_server_wire_bytes": 151157,
+        "from_server_wire_bytes": 16990,
+        "plaintext_markers": 113
+      },
+      "superlink_internal": {
+        "tcp_packets": 7371,
+        "wire_bytes": 3102942,
+        "to_server_wire_bytes": 1418340,
+        "from_server_wire_bytes": 1684602,
+        "plaintext_markers": 4121
+      }
+    },
     "server_endpoints": [
       "127.0.0.1:8000",
       "172.19.0.2:8000"
@@ -290,6 +411,35 @@
         "packets": 8747,
         "wire_bytes": 4250856,
         "payload_bytes": 3619872
+      }
+    },
+    "peers": {
+      "clients": {
+        "tcp_packets": 10624,
+        "wire_bytes": 5417396,
+        "to_server_wire_bytes": 2980554,
+        "from_server_wire_bytes": 2436842,
+        "plaintext_markers": 0,
+        "tls_application_records": 6763,
+        "tls_handshakes": 93
+      },
+      "host_cli": {
+        "tcp_packets": 197,
+        "wire_bytes": 202257,
+        "to_server_wire_bytes": 166499,
+        "from_server_wire_bytes": 35758,
+        "plaintext_markers": 0,
+        "tls_application_records": 115,
+        "tls_handshakes": 8
+      },
+      "superlink_internal": {
+        "tcp_packets": 7353,
+        "wire_bytes": 3277767,
+        "to_server_wire_bytes": 1499511,
+        "from_server_wire_bytes": 1778256,
+        "plaintext_markers": 0,
+        "tls_application_records": 4901,
+        "tls_handshakes": 22
       }
     },
     "server_endpoints": [
@@ -349,6 +499,35 @@
         "payload_bytes": 3655960
       }
     },
+    "peers": {
+      "clients": {
+        "tcp_packets": 10748,
+        "wire_bytes": 5477979,
+        "to_server_wire_bytes": 3006046,
+        "from_server_wire_bytes": 2471933,
+        "plaintext_markers": 0,
+        "tls_application_records": 6795,
+        "tls_handshakes": 101
+      },
+      "host_cli": {
+        "tcp_packets": 186,
+        "wire_bytes": 203439,
+        "to_server_wire_bytes": 168377,
+        "from_server_wire_bytes": 35062,
+        "plaintext_markers": 0,
+        "tls_application_records": 111,
+        "tls_handshakes": 8
+      },
+      "superlink_internal": {
+        "tcp_packets": 7372,
+        "wire_bytes": 3293270,
+        "to_server_wire_bytes": 1507449,
+        "from_server_wire_bytes": 1785821,
+        "plaintext_markers": 0,
+        "tls_application_records": 4912,
+        "tls_handshakes": 22
+      }
+    },
     "server_endpoints": [
       "127.0.0.1:8000",
       "172.19.0.2:8000"
@@ -404,6 +583,35 @@
         "packets": 8796,
         "wire_bytes": 4289259,
         "payload_bytes": 3654691
+      }
+    },
+    "peers": {
+      "clients": {
+        "tcp_packets": 10671,
+        "wire_bytes": 5457456,
+        "to_server_wire_bytes": 2995934,
+        "from_server_wire_bytes": 2461522,
+        "plaintext_markers": 0,
+        "tls_application_records": 6810,
+        "tls_handshakes": 94
+      },
+      "host_cli": {
+        "tcp_packets": 187,
+        "wire_bytes": 205691,
+        "to_server_wire_bytes": 170549,
+        "from_server_wire_bytes": 35142,
+        "plaintext_markers": 0,
+        "tls_application_records": 111,
+        "tls_handshakes": 8
+      },
+      "superlink_internal": {
+        "tcp_packets": 7421,
+        "wire_bytes": 3305289,
+        "to_server_wire_bytes": 1512694,
+        "from_server_wire_bytes": 1792595,
+        "plaintext_markers": 0,
+        "tls_application_records": 4944,
+        "tls_handshakes": 22
       }
     },
     "server_endpoints": [
