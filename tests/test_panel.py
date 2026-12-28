@@ -131,3 +131,55 @@ def test_training_runs_from_the_button_to_the_result(panel, synthetic_package, t
     controller.train(**TRAINING)
     assert controller.training["status"] == "done" and controller.training["rounds"] == [{"round": 3}]
     assert controller.run_id == "77"
+
+
+def prepare_wrong_key(controller, monkeypatch, client_line, forged_status):
+    controller.stack.node_ids = {2: 22}
+    monkeypatch.setattr(controller_module, "write_wrong_key", lambda owner: f"wrong_{owner}")
+    monkeypatch.setattr(controller.stack, "superlink_mark", lambda: [0, 0])
+    monkeypatch.setattr(controller.stack, "superlink_log", lambda mark: f"exception: {controller_module.UNKNOWN_KEY}.")
+    monkeypatch.setattr(controller.stack, "sh", lambda *args, **kwargs: SimpleNamespace(stdout=client_line, stderr=""))
+    rows = [{"probe": "valid", "status": 200, "passed": True},
+            {"probe": "forged_signature", "status": forged_status, "passed": forged_status == 401}]
+    monkeypatch.setattr(controller_module.auth_probe, "run", lambda url, ca, owner, wrong, node_id: rows)
+
+
+@pytest.mark.parametrize("client_line, forged_status, passed", [("[code: 2004] Failed to activate SuperNode.", 401, True),
+                                                               ("SuperNode ID: 22", 401, False),
+                                                               ("[code: 2004] Failed to activate SuperNode.", 200, False)])
+def test_wrong_key_passes_only_when_every_attempt_is_refused(panel, monkeypatch, client_line, forged_status, passed):
+    controller, _ = panel
+    prepare_wrong_key(controller, monkeypatch, client_line, forged_status)
+    controller.test_wrong_key()
+    assert controller.tests["wrong_key"]["passed"] is passed
+    assert controller.stack.env["INTRUDER_KEY"] == "keys/wrong/node_2" and controller.stack.env["INTRUDER_PARTITION"] == "2"
+
+
+def test_revocation_keeps_the_results_and_starts_a_clean_deployment(panel, monkeypatch):
+    controller, _ = panel
+    controller.tests["certificate"] = {"passed": True}
+    seen = SimpleNamespace(passed=True, exit_code=0, refusal="[code: 2004]", reregister_refusal="[code: 23]")
+    deployed = []
+    monkeypatch.setattr(controller_module, "revoke", lambda stack, client_id: seen)
+    monkeypatch.setattr(controller, "_deploy", lambda: deployed.append(controller.nodes[4]))
+    controller.test_revoked()
+    assert controller.tests["revoked"]["passed"] and controller.tests["certificate"]["passed"]
+    assert deployed == ["revoked"]
+
+    def broken(stack, client_id):
+        raise RuntimeError("docker is not running")
+
+    monkeypatch.setattr(controller_module, "revoke", broken)
+    with pytest.raises(RuntimeError):
+        controller.test_revoked()
+    assert len(deployed) == 2
+
+
+def test_every_check_of_the_page_exists_on_the_server(panel):
+    controller, client = panel
+    script = client.get("/static/panel.js").text
+    keys = [line.split(":")[0].strip() for line in script.split("const TESTS = {")[1].split("\n};")[0].splitlines() if line.strip()]
+    assert keys == ["certificate", "unregistered", "self_register", "wrong_key", "rogue_server", "revoked"]
+    for key in keys:
+        assert client.post(f"/api/test/{key}", headers=HEADERS).status_code == 409  # known, but the system is off
+    assert client.post("/api/test/unknown", headers=HEADERS).status_code == 404

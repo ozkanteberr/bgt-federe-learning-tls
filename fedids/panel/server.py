@@ -44,7 +44,8 @@ def create_app(controller: Controller, package: DataPackage, port: int, predicti
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     tests = {"certificate": controller.test_certificate, "unregistered": controller.test_unregistered,
-             "self_register": controller.test_self_register, "rogue_server": controller.test_rogue_server, "all": controller.test_all}
+             "self_register": controller.test_self_register, "wrong_key": controller.test_wrong_key,
+             "rogue_server": controller.test_rogue_server, "revoked": controller.test_revoked, "all": controller.test_all}
 
     @app.middleware("http")
     async def only_this_page(request: Request, call_next):

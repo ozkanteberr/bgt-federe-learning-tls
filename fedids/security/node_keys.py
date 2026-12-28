@@ -23,6 +23,14 @@ def write_node_keypair(out_dir: Path, node: int) -> None:
         key.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH))
 
 
+def write_wrong_key(owner: int) -> Path:
+    """A fresh key pair stored under the name of client `owner` in keys/wrong; its public key is not registered anywhere."""
+    folder = resolve("keys") / "wrong"
+    folder.mkdir(exist_ok=True)
+    write_node_keypair(folder, owner)
+    return folder / f"node_{owner}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create one EC key pair per SuperNode (every client in the shared config + one unregistered).")
     parser.add_argument("--out", type=Path, default=resolve("keys"))

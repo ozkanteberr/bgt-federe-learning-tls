@@ -216,8 +216,10 @@ Demo betiği her adımdan önce eşdeğer elle komutu yazdırır:
 4. eğitimi çalıştırır (varsayılan 3 tur) ve son test ölçütlerini yazar;
 5. kayıtsız `node_5` reddini istemci ve sunucu satırıyla gösterir;
 6. `node_5`'in yönetici anahtarı olmadan kendini kaydedemediğini gösterir;
-7. güvenilmeyen CA'lı sunucuyu reddettirir;
-8. `--capture` verilmişse kaydı özetler ve açıklamalı pcapng'yi üretir.
+7. yanlış özel anahtarlı `node_2`'nin bağlanamadığını ve `node_2` adına gönderilen sahte isteklerin reddedildiğini gösterir;
+8. bağlı `node_4`'ün yetkisini iptal eder: bağlantısı kesilir, yeniden başlatılınca reddedilir, aynı anahtar yeniden kaydedilemez;
+9. güvenilmeyen CA'lı sunucuyu reddettirir;
+10. `--capture` verilmişse kaydı özetler ve açıklamalı pcapng'yi üretir.
 
 Çıktılar `results/_demo/` altına yazılır (git dışında). `--pause` her adımda Enter bekler.
 
@@ -229,7 +231,7 @@ Demo betiği her adımdan önce eşdeğer elle komutu yazdırır:
 
 Tarayıcıda `http://127.0.0.1:8090` açılır. Panel ayrı bir benzetim değildir: aşağıdaki "Elle çalıştırma" komutlarını çalıştırır, verdiği komutları ve çıktılarını "Komut kaydı" sayfasında gösterir.
 - **Canlı eğitim:** tur sayısı, yerel epoch, birleştirme yöntemi, istemci 1'in saldırısı ve tohum seçilir; ölçütler her turda güncellenir.
-- **Güvenlik denemeleri:** sertifika denetimi, kayıtsız istemci, kendini kaydetme ve sahte sunucu.
+- **Güvenlik denemeleri:** sertifika denetimi, kayıtsız istemci, kendini kaydetme, yanlış özel anahtar, sahte sunucu ve yetki iptali. Flower iptal edilen anahtarı bir daha kabul etmediği için yetki iptalinden sonra sistem temiz bir kayıt listesiyle yeniden açılır (yaklaşık 30 saniye); ekrandaki sonuçlar silinmez.
 - **Kendi verinle dene:** eğitilmiş bir modelle dışarıdan gelen CSV dosyalarını değerlendirir.
 - **Rapor sonuçları:** kayıtlı deneylerin üç tohum ortalamaları.
 
@@ -271,6 +273,8 @@ docker compose -f docker/compose.yml --env-file docker/tls.env down -v
 - Şifresiz mod için `docker/insecure.env` ve `local` bağlantısı kullanılır.
 - Zehirleme, saldırgan istemcinin kendi ayarıyla verilir: `$env:POISON_RATE_1="0.3"` (ölçekleme için `$env:ATTACK_SCALE_1="4"`). Sunucu bu değerleri göndermez; tehdit modeli gereği saldırgan kendi verisini ve gönderdiği güncellemeyi kontrol eder.
 - Kayıtsız istemcinin kendini kaydetme denemesi: `docker compose -f docker/compose.yml --env-file docker/tls.env --profile negative run --rm intruder python -m fedids.security.admin_probe`
+- Yanlış özel anahtar: `$env:INTRUDER_KEY='keys/wrong/node_2'; $env:INTRUDER_PARTITION='2'` ayarlanıp `docker compose -f docker/compose.yml --env-file docker/tls.env --profile negative run --rm intruder` çalıştırılır (`keys/wrong/` anahtarını `auth_suite`, demo ve panel üretir); sonra iki değişken `Remove-Item Env:INTRUDER_KEY, Env:INTRUDER_PARTITION` ile silinir.
+- Yetki iptali: `flwr supernode list tls` ile node-id bulunur, `flwr supernode unregister <node-id> tls` verilir. Aynı anahtar yeniden kaydedilemez; temiz liste için `down -v`.
 - Negatif profiller: `--profile negative` (intruder), `--profile capture` (tcpdump).
 
 ## Proje yapısı

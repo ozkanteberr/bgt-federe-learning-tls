@@ -39,8 +39,8 @@ async function act(path, body) {
 }
 
 /* ---------- system diagram ---------- */
-const NODE_TEXT = { off: "Kapalı", registered: "Kayıtlı, bağlanıyor", online: "Bağlı", offline: "Bağlantı yok" };
-const NODE_COLOR = { off: "var(--ink-2)", registered: "var(--warn)", online: "var(--good)", offline: "var(--bad)" };
+const NODE_TEXT = { off: "Kapalı", registered: "Kayıtlı, bağlanıyor", online: "Bağlı", offline: "Bağlantı yok", revoked: "Yetkisi iptal edildi" };
+const NODE_COLOR = { off: "var(--ink-2)", registered: "var(--warn)", online: "var(--good)", offline: "var(--bad)", revoked: "var(--bad)" };
 const SERVER = { off: ["Kapalı", "var(--line)"], starting: ["Açılıyor", "var(--warn)"], on: ["TLS 1.3 · yalnızca kayıtlı istemciler", "var(--good)"], rogue: ["Sertifikasını tanınmayan bir kurum imzalamış", "var(--bad)"] };
 function drawSystem(s) {
   const svg = sv("svg", { viewBox: "0 0 900 320", role: "img", "aria-label": "Sunucu ve dört istemcinin durumu" });
@@ -62,7 +62,7 @@ function drawSystem(s) {
     const left = x(i) - 100, bad = n.id === s.malicious && (s.attack.poison_rate > 0 || s.attack.attack_scale > 1);
     box(left, 206, 200, 108, bad ? "var(--bad)" : n.status === "off" ? "var(--line)" : NODE_COLOR[n.status]);
     text(left + 16, 236, "İstemci " + n.id, strong, "start");
-    svg.append(n.status === "offline" ? sv("path", { d: `M${left + 22} 253l6 6-6 6-6-6z`, style: "fill:var(--bad)" }) : sv("circle", { cx: left + 22, cy: 259, r: 5, style: `fill:${NODE_COLOR[n.status]}` }));
+    svg.append(["offline", "revoked"].includes(n.status) ? sv("path", { d: `M${left + 22} 253l6 6-6 6-6-6z`, style: "fill:var(--bad)" }) : sv("circle", { cx: left + 22, cy: 259, r: 5, style: `fill:${NODE_COLOR[n.status]}` }));
     text(left + 34, 265, NODE_TEXT[n.status] || n.status, "fill:var(--ink);font-size:16px", "start");
     if (bad) text(left + 16, 294, `Saldırgan: %${Math.round(s.attack.poison_rate * 100)}${s.attack.attack_scale > 1 ? ", ×" + s.attack.attack_scale : ""}`, "fill:var(--bad);font-weight:650", "start");
     else text(left + 16, 294, setup?.records_per_client ? `${int(setup.records_per_client)} eğitim kaydı` : "Kendi eğitim verisi", "", "start");
@@ -162,7 +162,9 @@ const TESTS = {
   certificate: ["Sertifika denetimi", "Doğru sertifika kabul edilmeli; tanınmayan kurum ve yanlış ad reddedilmeli.", ["İstemci", "Sunucu sertifikası"], "1 kabul, 2 ret"],
   unregistered: ["Kayıtsız istemci", "Geçerli anahtarı olan ama kaydedilmemiş 5. istemci bağlanmayı dener.", ["Kayıtsız istemci", "Sunucu"], "Sunucu reddetti"],
   self_register: ["Kendini kaydetme", "Dışarıdaki istemci, yönetici anahtarı olmadan kendini listeye eklemeyi ve eğitimi yönetmeyi dener.", ["Kayıtsız istemci", "Yönetim kapısı"], "Sunucu reddetti"],
+  wrong_key: ["Yanlış özel anahtar", "İstemci 2 gibi ayarlanmış bir istemci başka bir özel anahtarla bağlanmayı dener. Ardından istemci 2 adına sahte ve eski imzalı istekler gönderilir; ilki (valid) karşılaştırma için geçerli bir istektir.", ["Yanlış anahtarlı istemci 2", "Sunucu"], "Sunucu reddetti"],
   rogue_server: ["Sahte sunucu", "Kayıtlı istemci 1, sahte sertifikalı bir sunucuyla karşılaşır. Ardından gerçek sunucuya dönülür (yaklaşık 40 saniye).", ["Kayıtlı istemci 1", "Sahte sunucu"], "İstemci reddetti"],
+  revoked: ["Yetki iptali", "Bağlı istemci 4 kayıt listesinden silinir, yeniden bağlanmayı ve yeniden kaydolmayı dener. İptal geri alınamadığı için sistem sonra temiz bir listeyle yeniden açılır (yaklaşık 30 saniye).", ["Yetkisi iptal edilen istemci 4", "Sunucu"], "Sunucu reddetti"],
 };
 function drawTests(s) {
   const blocked = !!s.job || s.superlink !== "on";

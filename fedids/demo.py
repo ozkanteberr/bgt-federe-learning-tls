@@ -14,9 +14,9 @@ from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
 from fedids.data.partition import require_partitions
 from fedids.runner import FLWR, Run, Stack, run_config_string, stage_app
-from fedids.security import tls_evidence
-from fedids.security.auth_suite import ACTIVATION_REFUSED, evidence_line
-from fedids.security.node_keys import unregistered_node
+from fedids.security import auth_probe, tls_evidence
+from fedids.security.auth_suite import ACTIVATION_REFUSED, KEYS, evidence_line, revoke
+from fedids.security.node_keys import unregistered_node, write_wrong_key
 from fedids.security.pcap_annotate import convert
 from fedids.security.pcap_report import summarize
 
@@ -94,8 +94,8 @@ class Demo:
         else:
             print("    TRAINING FAILED: no result file was written; the reason is in the output above.")
 
-    def intruder(self, key: str) -> str:
-        self.stack.env.update({"INTRUDER_KEY": key, "INTRUDER_PARTITION": str(self.client_ids[0])})
+    def intruder(self, key: str, client_id: int | None = None) -> str:
+        self.stack.env.update({"INTRUDER_KEY": key, "INTRUDER_PARTITION": str(client_id or self.client_ids[0])})
         result = self.stack.sh(self.stack.compose + ["run", "--rm", "intruder"], check=False, timeout=240)
         return result.stdout + result.stderr
 
@@ -113,6 +113,9 @@ class Demo:
         probe = self.stack.sh(self.stack.compose + ["run", "--rm", "intruder", "python", "-m", "fedids.security.admin_probe"], check=False)
         print("\n".join(f"    {line}" for line in probe.stdout.splitlines() if line.startswith(("PASS", "FAIL"))))
 
+        self.wrong_key()
+        self.revoked()
+
         self.step("Negative: the SuperLink presents a certificate from an untrusted (rogue) CA",
                   "SERVER_CERT_DIR=certificates/rogue docker compose ... up -d --force-recreate superlink")
         self.stack.env["SERVER_CERT_DIR"] = "certificates/rogue"
@@ -120,6 +123,32 @@ class Demo:
         time.sleep(5)
         print(f"    SuperNode: {evidence_line(self.intruder(f'keys/node_{self.client_ids[0]}'), ('CERTIFICATE_VERIFY_FAILED',))}")
         self.stack.env.pop("SERVER_CERT_DIR")
+
+    def wrong_key(self) -> None:
+        owner = self.client_ids[1]
+        wrong = write_wrong_key(owner)
+        self.step(f"Negative: a SuperNode set up as client {owner} holds a different private key",
+                  f"INTRUDER_KEY=keys/wrong/node_{owner} INTRUDER_PARTITION={owner} docker compose ... --profile negative run --rm intruder")
+        mark = self.stack.superlink_mark()
+        line = evidence_line(self.intruder(f"keys/wrong/node_{owner}", owner), ("Failed to activate", "code: 2004"))
+        print(f"    SuperNode: {line or 'NOT REFUSED'}")
+        print(f"    SuperLink: {evidence_line(self.stack.superlink_log(mark), ACTIVATION_REFUSED)[:160]}")
+
+        node_id = self.stack.node_ids[owner]
+        self.step(f"Negative: forged and replayed requests in the name of node_{owner} (the first one is genuine)",
+                  f"python -m fedids.security.auth_probe --owner-key keys/node_{owner} --other-key keys/wrong/node_{owner} --node-id {node_id}")
+        for row in auth_probe.run("https://localhost:8000", PROJECT_ROOT / "certificates" / "ca.crt", KEYS / f"node_{owner}", wrong, node_id):
+            print(f"    {'PASS' if row['passed'] else 'FAIL'} {row['probe']:<32} HTTP {row['status']} {row['detail']}")
+
+    def revoked(self) -> None:
+        client_id = self.client_ids[-1]
+        self.step(f"Negative: the registration of client {client_id} is revoked while it is connected",
+                  f"flwr supernode unregister {self.stack.node_ids[client_id]} tls")
+        seen = revoke(self.stack, client_id)
+        print(f"    running SuperNode: {'STILL RUNNING' if seen.exit_code is None else 'lost its connection and stopped'}")
+        print(f"    restarted SuperNode: {seen.refusal or 'NOT REFUSED'}")
+        print(f"    SuperLink: {evidence_line(seen.server_log, ACTIVATION_REFUSED)[:160]}")
+        print(f"    same key registered again: {seen.reregister_refusal or 'NOT REFUSED'}")
 
     def capture_report(self) -> None:
         pcap = PROJECT_ROOT / "evidence" / "pcap" / f"{self.args.name}.pcap"

@@ -14,9 +14,9 @@ from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
 from fedids.data.partition import require_partitions
 from fedids.runner import FLWR, Run, Stack, run_config_string, stage_app, wait_for_metrics
-from fedids.security import tls_evidence
-from fedids.security.auth_suite import ANSI, evidence_line
-from fedids.security.node_keys import unregistered_node
+from fedids.security import auth_probe, tls_evidence
+from fedids.security.auth_suite import ANSI, KEYS, evidence_line, revoke
+from fedids.security.node_keys import unregistered_node, write_wrong_key
 
 OUTPUT_DIR = "results/_demo"
 RUN_NAME = "panel"
@@ -77,7 +77,7 @@ class Controller:
         self.job: str | None = None
         self.error: str | None = None
         self.superlink = "off"  # off | starting | on | rogue
-        self.nodes = {i: "off" for i in self.client_ids}  # off | registered | online | offline
+        self.nodes = {i: "off" for i in self.client_ids}  # off | registered | online | offline | revoked
         self.attack = {"poison_rate": 0.0, "attack_scale": 1.0}
         self.training: dict | None = None
         self.tests: dict[str, dict] = {}
@@ -121,6 +121,12 @@ class Controller:
     # --- deployment ------------------------------------------------------------------------------------------------
     def start(self) -> None:
         self._reset("starting")
+        self._deploy()
+
+    def _deploy(self) -> None:
+        """A clean server with an empty registration list, then the four clients. Results already on the page stay."""
+        self.superlink, self.stack.node_ids = "starting", {}
+        self.nodes = {i: "off" for i in self.client_ids}
         self.write("info", "Temiz başlangıç: önceki sunucu ve kayıt listesi siliniyor")
         self.stack.down()
         self.stack.env.pop("SERVER_CERT_DIR", None)
@@ -242,8 +248,8 @@ class Controller:
             self.process.terminate()
 
     # --- security checks ---------------------------------------------------------------------------------------------
-    def intruder(self, key: str, command: tuple[str, ...] = ()) -> str:
-        self.stack.env.update({"INTRUDER_KEY": key, "INTRUDER_PARTITION": str(self.client_ids[0])})
+    def intruder(self, key: str, command: tuple[str, ...] = (), client_id: int | None = None) -> str:
+        self.stack.env.update({"INTRUDER_KEY": key, "INTRUDER_PARTITION": str(client_id or self.client_ids[0])})
         result = self.stack.sh(self.stack.compose + ["run", "--rm", "--no-deps", "intruder", *command], check=False, timeout=240)
         return ANSI.sub("", result.stdout + result.stderr)
 
@@ -265,6 +271,31 @@ class Controller:
         self.record("self_register", bool(rows) and all(row["passed"] for row in rows),
                     [f"{row['probe']} → HTTP {row['status']}" for row in rows])
 
+    def test_wrong_key(self) -> None:
+        """A client set up as a registered one but with another private key, then single requests forged in its name."""
+        owner = self.client_ids[1]
+        wrong, mark = write_wrong_key(owner), self.stack.superlink_mark()
+        line = evidence_line(self.intruder(f"keys/wrong/node_{owner}", client_id=owner), ("Failed to activate", "code: 2004"))
+        server = evidence_line(self.stack.superlink_log(mark), (UNKNOWN_KEY,))
+        probes = auth_probe.run("https://localhost:8000", PROJECT_ROOT / "certificates" / "ca.crt", KEYS / f"node_{owner}", wrong,
+                                self.stack.node_ids[owner])
+        self.record("wrong_key", bool(line and server) and all(row["passed"] for row in probes),
+                    [f"İstemci: {line}", f"Sunucu: {server[server.find(UNKNOWN_KEY):]}"] + [f"{row['probe']} → HTTP {row['status']}" for row in probes])
+
+    def test_revoked(self) -> None:
+        """Flower never accepts a revoked key again, so the deployment starts over with a clean registration list afterwards."""
+        client_id = self.client_ids[-1]
+        self.write("info", f"İstemci {client_id} kayıt listesinden siliniyor")
+        self.nodes[client_id] = "revoked"
+        try:
+            seen = revoke(self.stack, client_id)
+            self.record("revoked", seen.passed, [
+                "Çalışan istemci: " + ("BAĞLI KALDI" if seen.exit_code is None else "bağlantısı kesildi, süreci durdu"),
+                f"Yeniden başlatılınca: {seen.refusal or 'REDDEDİLMEDİ'}",
+                f"Aynı anahtar yeniden kaydedilince: {seen.reregister_refusal or 'REDDEDİLMEDİ'}"])
+        finally:
+            self._deploy()
+
     def test_rogue_server(self) -> None:
         """A registered client meets a server whose certificate comes from an unknown CA; the real server returns afterwards."""
         self._stop_nodes(self.client_ids)
@@ -285,7 +316,7 @@ class Controller:
             self._start_nodes(self.client_ids)
 
     def test_all(self) -> None:
-        for test in (self.test_certificate, self.test_unregistered, self.test_self_register, self.test_rogue_server):
+        for test in (self.test_certificate, self.test_unregistered, self.test_self_register, self.test_wrong_key, self.test_rogue_server, self.test_revoked):
             test()
 
     def record(self, name: str, passed: bool, evidence: list[str]) -> None:

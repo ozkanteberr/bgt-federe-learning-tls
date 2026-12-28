@@ -3,13 +3,14 @@ import json
 import re
 import subprocess
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
 from fedids.runner import FLWR, Run, Stack
 from fedids.security import auth_probe, tls_evidence
-from fedids.security.node_keys import unregistered_node, write_node_keypair
+from fedids.security.node_keys import unregistered_node, write_wrong_key
 
 KEYS = PROJECT_ROOT / "keys"
 ACTIVATION_REFUSED = ("ApiError:2004", 'activate-node HTTP/1.1" 412')
@@ -27,6 +28,56 @@ def evidence_line(output: str, markers: tuple[str, ...]) -> str:
         if any(marker in line for marker in markers):
             return line.strip()
     return ""
+
+
+def container_exit(stack: Stack, service: str, timeout: float = 120) -> tuple[int | None, str]:
+    """Waits until the container of a service has stopped; returns its exit code and its log."""
+    name = f"fedids-{service}-1"
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        state = stack.sh(["docker", "inspect", name, "--format", "{{.State.Running}} {{.State.ExitCode}}"], check=False).stdout.split()
+        if state and state[0] == "false":
+            logs = stack.sh(["docker", "logs", name], check=False)
+            return int(state[1]), ANSI.sub("", logs.stdout + logs.stderr)
+        time.sleep(3)
+    return None, ""
+
+
+@dataclass(frozen=True)
+class Revocation:
+    """What happened to a client after its registration was deleted."""
+
+    exit_code: int | None  # of the running SuperNode; None means it kept running
+    first_log: str
+    restart_code: int | None
+    restart_log: str
+    reregister: str
+    server_log: str
+
+    @property
+    def refusal(self) -> str:
+        return evidence_line(self.restart_log, ("Failed to activate", "code: 2004"))
+
+    @property
+    def reregister_refusal(self) -> str:
+        line = evidence_line(self.reregister, ("already in use", "code: 23"))
+        return line[max(line.find("[code"), 0):].rstrip('"')
+
+    @property
+    def passed(self) -> bool:
+        return (self.exit_code is not None and self.restart_code not in (None, 0) and "Failed to activate" in self.restart_log
+                and '"success": false' in self.reregister and bool(evidence_line(self.server_log, ACTIVATION_REFUSED)))
+
+
+def revoke(stack: Stack, client_id: int) -> Revocation:
+    """Deletes the registration of a running client, restarts the client and tries to register its key again."""
+    service, mark = f"supernode-{client_id}", stack.superlink_mark()
+    stack.sh([FLWR, "supernode", "unregister", str(stack.node_ids[client_id]), "tls"])
+    exit_code, first_log = container_exit(stack, service)
+    stack.sh(stack.compose + ["up", "-d", "--no-deps", "--force-recreate", service])
+    restart_code, restart_log = container_exit(stack, service)
+    reregister = stack.sh([FLWR, "supernode", "register", str(KEYS / f"node_{client_id}.pub"), "tls", "--format", "json"], check=False).stdout
+    return Revocation(exit_code, first_log, restart_code, restart_log, reregister, ANSI.sub("", stack.superlink_log(mark)))
 
 
 class Suite:
@@ -65,17 +116,6 @@ class Suite:
 
     def node_status(self) -> dict[int, str]:
         return {int(n["node-id"]): n.get("status", "") for n in self.stack.list_nodes() or []}
-
-    def container_exit(self, service: str, timeout: float = 120) -> tuple[int | None, str]:
-        name = f"fedids-{service}-1"
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            state = self.stack.sh(["docker", "inspect", name, "--format", "{{.State.Running}} {{.State.ExitCode}}"], check=False).stdout.split()
-            if state and state[0] == "false":
-                logs = self.stack.sh(["docker", "logs", name], check=False)
-                return int(state[1]), logs.stdout + logs.stderr
-            time.sleep(3)
-        return None, ""
 
     def positive(self) -> None:
         listed = self.stack.list_nodes() or []
@@ -143,15 +183,13 @@ class Suite:
 
     def wrong_key(self) -> None:
         owner = self.client_ids[1]
-        wrong_dir = KEYS / "wrong"
-        wrong_dir.mkdir(exist_ok=True)
-        write_node_keypair(wrong_dir, owner)
+        wrong = write_wrong_key(owner)
         self.refused_supernode(f"wrong_private_key_node_{owner}", f"keys/wrong/node_{owner}",
                                f"a SuperNode configured as client {owner} but holding a different private key is refused", owner)
 
         mark = self.stack.superlink_mark()
         probes = auth_probe.run("https://localhost:8000", PROJECT_ROOT / "certificates" / "ca.crt",
-                                KEYS / f"node_{owner}", wrong_dir / f"node_{owner}", self.stack.node_ids[owner])
+                                KEYS / f"node_{owner}", wrong, self.stack.node_ids[owner])
         (self.out_dir / "forged_requests.json").write_text(json.dumps(probes, indent=2), encoding="utf-8")
         summary = ", ".join(f"{p['probe']}={p['status']}" for p in probes)
         details = "\n".join(f"{p['probe']}: HTTP {p['status']} {p['detail']}" for p in probes)
@@ -162,20 +200,12 @@ class Suite:
     def revoked(self) -> None:
         revoked_id = self.client_ids[-1]
         node_id = self.stack.node_ids[revoked_id]
-        mark = self.stack.superlink_mark()
-        self.stack.sh([FLWR, "supernode", "unregister", str(node_id), "tls"])
-        exit_code, first_log = self.container_exit(f"supernode-{revoked_id}")
-        self.stack.sh(self.stack.compose + ["up", "-d", "--force-recreate", f"supernode-{revoked_id}"])
-        restart_code, restart_log = self.container_exit(f"supernode-{revoked_id}")
-        reregister = self.stack.sh([FLWR, "supernode", "register", str(KEYS / f"node_{revoked_id}.pub"), "tls", "--format", "json"], check=False)
-        passed = restart_code not in (None, 0) and "Failed to activate" in restart_log and '"success": false' in reregister.stdout
-        refusal = evidence_line(restart_log, ("Failed to activate", "code: 2004"))
-        reason = evidence_line(reregister.stdout, ("already in use", "code: 23")) or reregister.stdout.strip()
-        self.record("negative", f"revoked_node_{revoked_id}", "dropped, refused on restart, key cannot be re-registered", passed,
-                    f"running node exit {exit_code}, status {self.node_status().get(node_id)}; restart exit {restart_code}: {refusal}; "
-                    f"re-register: {reason}",
-                    f"--- after unregister ---\n{first_log}\n--- restart ---\n{restart_log}\n--- re-register ---\n{reregister.stdout}",
-                    self.superlink_log(mark), ACTIVATION_REFUSED)
+        seen = revoke(self.stack, revoked_id)
+        self.record("negative", f"revoked_node_{revoked_id}", "dropped, refused on restart, key cannot be re-registered", seen.passed,
+                    f"running node exit {seen.exit_code}, status {self.node_status().get(node_id)}; restart exit {seen.restart_code}: "
+                    f"{seen.refusal}; re-register: {seen.reregister_refusal or seen.reregister.strip()}",
+                    f"--- after unregister ---\n{seen.first_log}\n--- restart ---\n{seen.restart_log}\n--- re-register ---\n{seen.reregister}",
+                    seen.server_log, ACTIVATION_REFUSED)
 
     def bad_server_certificate(self, cert_dir: str, name: str, marker: str) -> None:
         self.stack.env.update({"SERVER_CERT_DIR": cert_dir, "INTRUDER_PARTITION": str(self.client_ids[0])})
