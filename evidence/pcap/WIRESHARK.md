@@ -27,7 +27,7 @@ Ham `.pcap` dosyaları boyutları nedeniyle git'te değildir; teslim arşivinde 
 | `ip.dst == 172.19.0.2 && tcp.dstport == 8000` | Hedef IP ve port. TLS'te de açıktadır. |
 | `tls.handshake.type == 1` | ClientHello: `supported_versions` = TLS 1.3, `key_share` (ECDHE), SNI. Düğümlerde SNI `superlink`'tir; IP ile bağlanan CLI ve ServerApp'te SNI yoktur. |
 | `tls.handshake.type == 2` | ServerHello: TLS 1.3, `TLS_AES_256_GCM_SHA384`. |
-| `tls.record.content_type == 23` | Şifreli uygulama kayıtları. Yalnızca uzunluk görünür. |
+| `tls.record.opaque_type == 23` | Şifreli uygulama kayıtları. Yalnızca uzunluk görünür. (`content_type == 23` TLS 1.3'te boş döner; Wireshark şifreli kaydın dış türünü `opaque_type` alanında gösterir.) |
 | `http` | **Hiç paket yok.** HTTP istekleri TLS içinde taşınır. |
 
 TLS 1.3'te sunucu sertifikası ServerHello'dan sonra şifreli gelir. Bu yüzden `tls.handshake.type == 11` (Certificate) **görünmez**; TLS 1.2 olsaydı görünürdü. Sertifika zinciri ve SAN kanıtı ayrıca `evidence/tls/` altındadır (`openssl x509 -text`, `openssl verify`, `tls_report.json`).
