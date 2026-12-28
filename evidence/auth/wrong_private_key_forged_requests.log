@@ -5,4 +5,7 @@ stolen_node_id: HTTP 401 {"detail":"Invalid SuperNode authentication"}
 replayed_old_signature: HTTP 401 {"detail":"Invalid SuperNode authentication"}
 timestamp_swapped_after_signing: HTTP 401 {"detail":"Invalid SuperNode authentication"}
 === server side (SuperLink log for this test) ===
-(empty)
+2026-12-28T10:54:30.419445140Z 2026-12-28T10:54:30.419Z INFO [uvicorn.access] 172.19.0.1:35052 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401
+2026-12-28T10:54:30.431302540Z 2026-12-28T10:54:30.430Z INFO [uvicorn.access] 172.19.0.1:35052 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401
+2026-12-28T10:54:30.439116640Z 2026-12-28T10:54:30.438Z INFO [uvicorn.access] 172.19.0.1:35052 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401
+2026-12-28T10:54:30.449126340Z 2026-12-28T10:54:30.448Z INFO [uvicorn.access] 172.19.0.1:35052 - "POST /v1/fleet/send-node-heartbeat HTTP/1.1" 401

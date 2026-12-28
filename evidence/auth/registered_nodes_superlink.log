@@ -1,31 +1,31 @@
-2026-12-27T18:50:49.435439248Z 2026-12-27T18:50:49.434Z INFO [uvicorn.error] Started server process [1]
-2026-12-27T18:50:49.435491248Z 2026-12-27T18:50:49.435Z INFO [uvicorn.error] Waiting for application startup.
-2026-12-27T18:50:49.437798113Z 2026-12-27T18:50:49.437Z INFO [uvicorn.error] Application startup complete.
-2026-12-27T18:50:49.439830243Z 2026-12-27T18:50:49.439Z INFO [uvicorn.error] Uvicorn running on https://0.0.0.0:8000 (Press CTRL+C to quit)
-2026-12-27T18:50:50.687026003Z 2026-12-27T18:50:50.686Z INFO [uvicorn.access] 172.19.0.1:46678 - "POST /v1/control/list-nodes HTTP/1.1" 200
-2026-12-27T18:50:52.147183107Z 2026-12-27T18:50:52.146Z INFO [uvicorn.access] 172.19.0.1:46794 - "POST /v1/control/register-node HTTP/1.1" 200
-2026-12-27T18:50:53.681621836Z 2026-12-27T18:50:53.681Z INFO [uvicorn.access] 172.19.0.1:46808 - "POST /v1/control/register-node HTTP/1.1" 200
-2026-12-27T18:50:55.064273401Z 2026-12-27T18:50:55.063Z INFO [uvicorn.access] 172.19.0.1:46814 - "POST /v1/control/register-node HTTP/1.1" 200
-2026-12-27T18:50:56.407740973Z 2026-12-27T18:50:56.407Z INFO [uvicorn.access] 172.19.0.1:46822 - "POST /v1/control/register-node HTTP/1.1" 200
-2026-12-27T18:50:59.704437465Z 2026-12-27T18:50:59.704Z INFO [uvicorn.access] 172.19.0.1:46824 - "POST /v1/control/list-nodes HTTP/1.1" 200
-2026-12-27T18:51:00.826902274Z 2026-12-27T18:51:00.826Z INFO [uvicorn.access] 172.19.0.3:56064 - "POST /v1/fleet/activate-node HTTP/1.1" 200
-2026-12-27T18:51:00.849182254Z 2026-12-27T18:51:00.848Z INFO [uvicorn.access] 172.19.0.5:33888 - "POST /v1/fleet/activate-node HTTP/1.1" 200
-2026-12-27T18:51:00.872889211Z 2026-12-27T18:51:00.872Z INFO [uvicorn.access] 172.19.0.4:40670 - "POST /v1/fleet/activate-node HTTP/1.1" 200
-2026-12-27T18:51:00.891671519Z 2026-12-27T18:51:00.891Z INFO [uvicorn.access] 172.19.0.6:39686 - "POST /v1/fleet/activate-node HTTP/1.1" 200
-2026-12-27T18:51:04.380472991Z 2026-12-27T18:51:04.380Z INFO [uvicorn.access] 172.19.0.1:55862 - "POST /v1/control/list-nodes HTTP/1.1" 200
-2026-12-27T18:51:05.647723226Z 2026-12-27T18:51:05.647Z INFO [uvicorn.access] 172.19.0.1:55874 - "POST /v1/control/list-nodes HTTP/1.1" 200
-2026-12-27T18:50:48.143128206Z INFO :      Starting Flower SuperLink
-2026-12-27T18:50:49.381142871Z INFO :      Starting the SuperLink Runtime HTTP API on 0.0.0.0:8000.
-2026-12-27T18:50:49.381202672Z INFO :      Starting the SuperLink Control HTTP API on 0.0.0.0:8000.
-2026-12-27T18:50:49.381209930Z INFO :      Starting the SuperLink Fleet HTTP API on 0.0.0.0:8000.
-2026-12-27T18:50:49.436034326Z INFO :      FastAPI lifespan: startup
-2026-12-27T18:50:49.436070835Z INFO :      SuperLinkLifespan: start
-2026-12-27T18:50:51.378136364Z ╭────────────────── Update available ───────────────────╮
-2026-12-27T18:50:51.378199306Z │ A newer Flower version is available: 1.44.0 -> 1.46.0 │
-2026-12-27T18:50:51.378206347Z │ Upgrade: python -m pip install -U flwr                │
-2026-12-27T18:50:51.378209272Z ╰───────────────────────────────────────────────────────╯
-2026-12-27T18:50:51.380718289Z INFO :      Starting Flower SuperExec
-2026-12-27T18:51:00.824994944Z INFO :      [Fleet.ActivateNode] Activated node_id=16091305266117572635
-2026-12-27T18:51:00.838512434Z INFO :      [Fleet.ActivateNode] Activated node_id=13144121928863559988
-2026-12-27T18:51:00.849876351Z INFO :      [Fleet.ActivateNode] Activated node_id=10080667547870240230
-2026-12-27T18:51:00.867168632Z INFO :      [Fleet.ActivateNode] Activated node_id=6073643190959081095
+2026-12-28T10:53:54.240243385Z INFO :      Starting Flower SuperLink
+2026-12-28T10:53:55.471026685Z INFO :      Starting the SuperLink Runtime HTTP API on 0.0.0.0:8000.
+2026-12-28T10:53:55.471063085Z INFO :      Starting the SuperLink Control HTTP API on 0.0.0.0:8000.
+2026-12-28T10:53:55.471066985Z INFO :      Starting the SuperLink Fleet HTTP API on 0.0.0.0:8000.
+2026-12-28T10:53:55.543096085Z 2026-12-28T10:53:55.542Z INFO [uvicorn.error] Started server process [1]
+2026-12-28T10:53:55.543119785Z 2026-12-28T10:53:55.542Z INFO [uvicorn.error] Waiting for application startup.
+2026-12-28T10:53:55.543828685Z INFO :      FastAPI lifespan: startup
+2026-12-28T10:53:55.543838485Z INFO :      SuperLinkLifespan: start
+2026-12-28T10:53:55.545150585Z 2026-12-28T10:53:55.544Z INFO [uvicorn.error] Application startup complete.
+2026-12-28T10:53:55.545977085Z 2026-12-28T10:53:55.545Z INFO [uvicorn.error] Uvicorn running on https://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-12-28T10:53:56.779477685Z 2026-12-28T10:53:56.779Z INFO [uvicorn.access] 172.19.0.1:57302 - "POST /v1/control/list-nodes HTTP/1.1" 200
+2026-12-28T10:53:57.322661485Z ╭────────────────── Update available ───────────────────╮
+2026-12-28T10:53:57.322684385Z │ A newer Flower version is available: 1.44.0 -> 1.46.0 │
+2026-12-28T10:53:57.322687985Z │ Upgrade: python -m pip install -U flwr                │
+2026-12-28T10:53:57.322690385Z ╰───────────────────────────────────────────────────────╯
+2026-12-28T10:53:57.324007485Z INFO :      Starting Flower SuperExec
+2026-12-28T10:53:58.158682285Z 2026-12-28T10:53:58.158Z INFO [uvicorn.access] 172.19.0.1:57316 - "POST /v1/control/register-node HTTP/1.1" 200
+2026-12-28T10:53:59.455984020Z 2026-12-28T10:53:59.455Z INFO [uvicorn.access] 172.19.0.1:57322 - "POST /v1/control/register-node HTTP/1.1" 200
+2026-12-28T10:54:00.600130120Z 2026-12-28T10:54:00.599Z INFO [uvicorn.access] 172.19.0.1:57328 - "POST /v1/control/register-node HTTP/1.1" 200
+2026-12-28T10:54:01.710876220Z 2026-12-28T10:54:01.710Z INFO [uvicorn.access] 172.19.0.1:57334 - "POST /v1/control/register-node HTTP/1.1" 200
+2026-12-28T10:54:04.528136220Z 2026-12-28T10:54:04.527Z INFO [uvicorn.access] 172.19.0.1:57344 - "POST /v1/control/list-nodes HTTP/1.1" 200
+2026-12-28T10:54:05.419573420Z INFO :      [Fleet.ActivateNode] Activated node_id=15461164356170293803
+2026-12-28T10:54:05.426313420Z 2026-12-28T10:54:05.426Z INFO [uvicorn.access] 172.19.0.5:48170 - "POST /v1/fleet/activate-node HTTP/1.1" 200
+2026-12-28T10:54:05.435950820Z INFO :      [Fleet.ActivateNode] Activated node_id=2777280583504278400
+2026-12-28T10:54:05.443674820Z 2026-12-28T10:54:05.443Z INFO [uvicorn.access] 172.19.0.3:47628 - "POST /v1/fleet/activate-node HTTP/1.1" 200
+2026-12-28T10:54:05.456334820Z INFO :      [Fleet.ActivateNode] Activated node_id=4101665527314548950
+2026-12-28T10:54:05.461393220Z INFO :      [Fleet.ActivateNode] Activated node_id=4742641289151776802
+2026-12-28T10:54:05.467009620Z 2026-12-28T10:54:05.466Z INFO [uvicorn.access] 172.19.0.6:52092 - "POST /v1/fleet/activate-node HTTP/1.1" 200
+2026-12-28T10:54:05.474082420Z 2026-12-28T10:54:05.473Z INFO [uvicorn.access] 172.19.0.4:35942 - "POST /v1/fleet/activate-node HTTP/1.1" 200
+2026-12-28T10:54:08.690815220Z 2026-12-28T10:54:08.690Z INFO [uvicorn.access] 172.19.0.1:51806 - "POST /v1/control/list-nodes HTTP/1.1" 200
+2026-12-28T10:54:09.845860420Z 2026-12-28T10:54:09.845Z INFO [uvicorn.access] 172.19.0.1:51820 - "POST /v1/control/list-nodes HTTP/1.1" 200

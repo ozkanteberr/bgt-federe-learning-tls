@@ -20,4 +20,5 @@ INFO:     Finished server process [1]
 
 
 === server side (SuperLink log for this test) ===
-(empty)
+2026-12-28T10:54:15.434710320Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEi6AMCylgnDl0nuFMSIjXT57lm90rnsen\nOQ/Pq1IVuFHAgz2NwGv3K51HvP/100tOIEVWsCv3VxOxFdygqq0HjTCRB3BlSRRA\nknl68bf/FU5VXSns+2OwtCGp2J17WuNb\n-----END PUBLIC KEY-----\n', exception: No SuperNode found with the given public key.
+2026-12-28T10:54:15.434742520Z 2026-12-28T10:54:15.434Z INFO [uvicorn.access] 172.19.0.7:52914 - "POST /v1/fleet/activate-node HTTP/1.1" 412

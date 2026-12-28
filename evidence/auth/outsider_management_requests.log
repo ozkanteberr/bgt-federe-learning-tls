@@ -9,4 +9,10 @@ PASS  take_serverapp_task          HTTP 403
  Container fedids-superlink-1  Running
 
 === server side (SuperLink log for this test) ===
-(empty)
+2026-12-28T10:54:18.240868820Z 2026-12-28T10:54:18.240Z INFO [uvicorn.access] 172.19.0.7:52920 - "POST /v1/control/register-node HTTP/1.1" 401
+2026-12-28T10:54:18.243069320Z 2026-12-28T10:54:18.242Z INFO [uvicorn.access] 172.19.0.7:52920 - "POST /v1/control/register-node HTTP/1.1" 401
+2026-12-28T10:54:18.244522620Z 2026-12-28T10:54:18.244Z INFO [uvicorn.access] 172.19.0.7:52920 - "POST /v1/control/unregister-node HTTP/1.1" 401
+2026-12-28T10:54:18.246391420Z 2026-12-28T10:54:18.246Z INFO [uvicorn.access] 172.19.0.7:52920 - "POST /v1/control/list-nodes HTTP/1.1" 401
+2026-12-28T10:54:18.247811820Z 2026-12-28T10:54:18.247Z INFO [uvicorn.access] 172.19.0.7:52920 - "POST /v1/control/start-run HTTP/1.1" 401
+2026-12-28T10:54:18.248744320Z 2026-12-28T10:54:18.248Z INFO [uvicorn.access] 172.19.0.7:52920 - "POST /v1/runtime/acquire-task HTTP/1.1" 403
+2026-12-28T10:54:20.086567320Z 2026-12-28T10:54:20.086Z INFO [uvicorn.access] 172.19.0.1:40790 - "POST /v1/control/list-nodes HTTP/1.1" 200

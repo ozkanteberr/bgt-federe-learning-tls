@@ -6,7 +6,7 @@ INFO:     Waiting for application startup.
 INFO :      FastAPI lifespan: startup
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:9094 (Press CTRL+C to quit)
-INFO :      SuperNode ID: 6073643190959081095
+INFO :      SuperNode ID: 15461164356170293803
 ╭────────────────── Update available ───────────────────╮
 │ A newer Flower version is available: 1.44.0 -> 1.46.0 │
 │ Upgrade: python -m pip install -U flwr                │
@@ -18,7 +18,6 @@ INFO:     Waiting for application shutdown.
 INFO :      FastAPI lifespan: shutdown
 INFO:     Application shutdown complete.
 INFO:     Finished server process [1]
-WARNING :   Connection attempt failed, retrying in 0.46 seconds
 
 --- restart ---
 INFO :      Starting Flower SuperNode
@@ -46,10 +45,12 @@ INFO:     Finished server process [1]
 }
 
 === server side (SuperLink log for this test) ===
-2026-12-27T18:51:36.205682863Z 2026-12-27T18:51:36.205Z INFO [uvicorn.access] 172.19.0.6:59846 - "POST /v1/fleet/activate-node HTTP/1.1" 412
-2026-12-27T18:51:36.681757660Z 2026-12-27T18:51:36.681Z INFO [uvicorn.access] 172.19.0.1:54036 - "POST /v1/control/register-node HTTP/1.1" 412
-2026-12-27T18:51:38.139800950Z 2026-12-27T18:51:38.139Z INFO [uvicorn.access] 172.19.0.1:39048 - "POST /v1/control/list-nodes HTTP/1.1" 200
-2026-12-27T18:51:36.205431420Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEt/8YJQYuuWZS9ezLrtgsUHDTWadIweVE\nWw5MYlqdQQJXi7m7s8qiNN9ASg8V0N9fh5pI1b7B6WjqP1XLdI3bRFFWbHXuXlEL\nCJgXUIP6EVS7pschp9SGiC/bA8AyyTvk\n-----END PUBLIC KEY-----\n', exception: No SuperNode found with the given public key.
-2026-12-27T18:51:36.680407168Z ERROR :     Public key already in use
-2026-12-27T18:51:36.681508167Z ERROR :     [/v1/control/register-node][ApiError:23] Public key already in use while registering node for flwr_aid=<id:none>, account_name=none.
-
+2026-12-28T10:54:31.859888640Z 2026-12-28T10:54:31.859Z INFO [uvicorn.access] 172.19.0.1:35068 - "POST /v1/control/unregister-node HTTP/1.1" 200
+2026-12-28T10:54:32.653930940Z 2026-12-28T10:54:32.653Z INFO [uvicorn.access] 172.19.0.5:48170 - "POST /v1/fleet/pull-messages HTTP/1.1" 401
+2026-12-28T10:54:32.970897440Z 2026-12-28T10:54:32.970Z INFO [uvicorn.access] 172.19.0.5:48170 - "POST /v1/fleet/deactivate-node HTTP/1.1" 401
+2026-12-28T10:54:38.606419440Z ERROR :     [/v1/fleet/activate-node][ApiError:2004] Attempted to register SuperNode with public key: b'-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEt/8YJQYuuWZS9ezLrtgsUHDTWadIweVE\nWw5MYlqdQQJXi7m7s8qiNN9ASg8V0N9fh5pI1b7B6WjqP1XLdI3bRFFWbHXuXlEL\nCJgXUIP6EVS7pschp9SGiC/bA8AyyTvk\n-----END PUBLIC KEY-----\n', exception: No SuperNode found with the given public key.
+2026-12-28T10:54:38.606470340Z 2026-12-28T10:54:38.606Z INFO [uvicorn.access] 172.19.0.5:35282 - "POST /v1/fleet/activate-node HTTP/1.1" 412
+2026-12-28T10:54:41.632916140Z ERROR :     Public key already in use
+2026-12-28T10:54:41.633500940Z ERROR :     [/v1/control/register-node][ApiError:23] Public key already in use while registering node for flwr_aid=<id:none>, account_name=none.
+2026-12-28T10:54:41.633670640Z 2026-12-28T10:54:41.633Z INFO [uvicorn.access] 172.19.0.1:57374 - "POST /v1/control/register-node HTTP/1.1" 412
+2026-12-28T10:54:42.883285640Z 2026-12-28T10:54:42.883Z INFO [uvicorn.access] 172.19.0.1:57390 - "POST /v1/control/list-nodes HTTP/1.1" 200
