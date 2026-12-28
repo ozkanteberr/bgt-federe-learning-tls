@@ -278,7 +278,7 @@ docker compose -f docker/compose.yml --env-file docker/tls.env down -v
 ```
 fedids/
   data/        dataset.py (paket + bütünlük), partition.py (IID/Non-IID), poison.py
-  fl/          client_app.py, server_app.py (merkezi val/test), strategies.py (FedAvg/medyan/kırpma + norm kaydı)
+  fl/          client_app.py, server_app.py (merkezi val/test), strategies.py (FedAvg/medyan/kırpma + norm kaydı; NaN/sonsuz değerli güncelleme atılır)
   security/    certs.py, node_keys.py, admin_token.py, superlink.py (yönetim denetimi), auth_probe.py, admin_probe.py, auth_suite.py, tls_evidence.py, pcap_report.py, pcap_annotate.py
   model.py, training.py, metrics.py, plots.py, centralized.py (E1), runner.py (E2–E7), report.py, summary.py, env_info.py
   panel/       canlı web paneli: controller.py (sistemi yönetir), server.py (yerel sunucu), static/ (sayfa)

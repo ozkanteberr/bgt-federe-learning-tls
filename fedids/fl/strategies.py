@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from logging import INFO
+from logging import INFO, WARNING
 
 import numpy as np
 from flwr.app import Array, ArrayRecord, ConfigRecord, Message, MetricRecord
@@ -24,8 +24,13 @@ def clip_update(local: Weights, global_weights: Weights, max_norm: float) -> Wei
     return {k: global_weights[k] + factor * (local[k] - global_weights[k]) for k in global_weights}
 
 
+def is_finite(msg: Message) -> bool:
+    values = [*to_numpy(msg.content["arrays"]).values(), float(msg.content["metrics"]["num-examples"])]
+    return all(bool(np.isfinite(value).all()) for value in values)
+
+
 class UpdateNormTracking:
-    """Records the L2 norm of every client update before aggregation."""
+    """Drops client updates with NaN or infinite values and records the L2 norm of the others before aggregation."""
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -35,6 +40,17 @@ class UpdateNormTracking:
     def configure_train(self, server_round: int, arrays: ArrayRecord, config: ConfigRecord, grid: Grid) -> Iterable[Message]:
         self.global_weights = to_numpy(arrays)
         return super().configure_train(server_round, arrays, config, grid)
+
+    def usable(self, server_round: int, replies: Iterable[Message]) -> list[Message]:
+        """One NaN is enough to turn the mean, the clipped mean and the median into NaN, so such an update is left out."""
+        kept = []
+        for msg in replies:
+            if msg.has_error() or is_finite(msg):
+                kept.append(msg)
+            else:
+                log(WARNING, "round %d: update of client %d ignored, it holds NaN or infinite values",
+                    server_round, int(msg.content["metrics"]["partition-id"]))
+        return kept
 
     def record_norms(self, server_round: int, replies: list[Message]) -> None:
         for msg in replies:
@@ -46,7 +62,7 @@ class UpdateNormTracking:
                                   "num_examples": int(metrics["num-examples"]), "update_norm": norm})
 
     def aggregate_train(self, server_round: int, replies: Iterable[Message]) -> tuple[ArrayRecord | None, MetricRecord | None]:
-        replies = list(replies)
+        replies = self.usable(server_round, replies)
         self.record_norms(server_round, replies)
         return super().aggregate_train(server_round, replies)
 
@@ -68,7 +84,9 @@ class NormClippedFedAvg(UpdateNormTracking, FedAvg):
         self.clip_log: list[dict] = []
 
     def aggregate_train(self, server_round: int, replies: Iterable[Message]) -> tuple[ArrayRecord | None, MetricRecord | None]:
-        replies = [msg for msg in replies if not msg.has_error()]
+        replies = [msg for msg in self.usable(server_round, replies) if not msg.has_error()]
+        if not replies:
+            return None, None  # Flower then keeps the global model of the previous round
         self.record_norms(server_round, replies)
         locals_ = [to_numpy(msg.content["arrays"]) for msg in replies]
         norms = [update_norm(local, self.global_weights) for local in locals_]

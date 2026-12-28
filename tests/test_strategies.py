@@ -62,6 +62,23 @@ def test_clipping_bounds_the_outlier_influence():
     assert outlier["update_norm"] == pytest.approx(50.0)
 
 
+@pytest.mark.parametrize("aggregation", ["fedavg", "median", "clip"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_update_with_nan_or_infinity_is_left_out(aggregation, bad):
+    honest = honest_and_malicious_replies()[:3]
+    expected, _ = aggregate(aggregation, honest_and_malicious_replies()[:3], clip_norm=0.0)
+    arrays, strategy = aggregate(aggregation, honest + [FakeReply([bad, 0.0], 0.0, 4)], clip_norm=0.0)
+    np.testing.assert_allclose(arrays["w"], expected["w"])
+    assert [r["partition_id"] for r in strategy.norm_log] == [1, 2, 3]
+
+
+@pytest.mark.parametrize("aggregation", ["fedavg", "median", "clip"])
+def test_round_without_a_usable_update_keeps_the_global_model(aggregation):
+    strategy = build_strategy(aggregation, 0.0, num_clients=1)
+    strategy.global_weights = GLOBAL
+    assert strategy.aggregate_train(1, [FakeReply([float("nan"), 0.0], 0.0, 1)]) == (None, None)
+
+
 def test_norm_log_records_every_client():
     _, strategy = aggregate("median", honest_and_malicious_replies())
     assert sorted(r["partition_id"] for r in strategy.norm_log) == [1, 2, 3, 4]
