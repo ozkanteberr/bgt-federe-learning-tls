@@ -78,9 +78,10 @@ class Demo:
         self.step(f"Federated training: {self.args.rounds} rounds, {self.args.aggregation}, "
                   f"client {self.malicious} poison rate {self.args.poison_rate}",
                   f"flwr run .flwr/app tls --stream --run-config '{config}'")
+        metrics = PROJECT_ROOT / output_dir / "DEMO" / self.args.name / f"seed_{self.args.seed}" / "metrics.json"
+        metrics.unlink(missing_ok=True)  # otherwise a failed run would show the scores of the previous one
         subprocess.run([FLWR, "run", str(stage_app()), "tls", "--stream", "--run-config", config],
                        cwd=PROJECT_ROOT, env=self.stack.env, timeout=1800)
-        metrics = PROJECT_ROOT / output_dir / "DEMO" / self.args.name / f"seed_{self.args.seed}" / "metrics.json"
         deadline = time.monotonic() + 60
         while not metrics.exists() and time.monotonic() < deadline:
             time.sleep(2)
@@ -88,6 +89,8 @@ class Demo:
             test = json.loads(metrics.read_text(encoding="utf-8"))["test"]
             print("    final test: " + "  ".join(f"{k}={test[k]:.4f}" for k in ("accuracy", "precision", "attack_recall", "f1", "fpr")))
             print(f"    outputs (history.csv, rounds/round_XX.pt, confusion_matrix.png): {metrics.parent.relative_to(PROJECT_ROOT)}")
+        else:
+            print("    TRAINING FAILED: no result file was written; the reason is in the output above.")
 
     def intruder(self, key: str) -> str:
         self.stack.env.update({"INTRUDER_KEY": key, "INTRUDER_PARTITION": str(self.client_ids[0])})
