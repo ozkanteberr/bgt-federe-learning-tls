@@ -186,6 +186,8 @@ class Controller:
         self.refresh_nodes()
         if offline := [i for i, status in self.nodes.items() if status != "online"]:
             raise RuntimeError(f"Bağlı olmayan istemci var: {', '.join(map(str, offline))}. Sistemi baştan başlat.")
+        run = Run("DEMO", RUN_NAME, aggregation=aggregation)
+        require_partitions(self.package, project_path("processed_dir"), seed, run.scheme)
         if attack != self.attack:
             # The attack is a setting of the malicious container, not of the run, so that container is recreated.
             self.write("info", f"İstemci {self.malicious} yeni saldırı ayarıyla yeniden başlatılıyor")
@@ -197,7 +199,6 @@ class Controller:
         if self.cancelled:
             self.training["status"] = "cancelled"
             return
-        run = Run("DEMO", RUN_NAME, aggregation=aggregation)
         command = [FLWR, "run", str(stage_app()), "tls", "--stream", "--run-config",
                    run_config_string(run, seed, rounds, OUTPUT_DIR, local_epochs)]
         self.write("command", readable(command))

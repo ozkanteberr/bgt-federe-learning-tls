@@ -71,6 +71,20 @@ def write_partitions(package: DataPackage, processed_dir: Path, seed: int) -> li
     return rows
 
 
+def require_partitions(package: DataPackage, processed_dir: Path, seed: int, scheme: str) -> None:
+    """Stops a run whose client files are missing or were cut from another data package than the one the server uses."""
+    paths = [client_file(processed_dir, seed, scheme, client) for client in package.client_ids]
+    if missing := [path for path in paths if not path.exists()]:
+        raise RuntimeError(f"Missing client file {missing[0]}; run: python -m fedids.data.partition --seeds {seed}")
+    train = package.load("train")
+    order = {record: row for row, record in enumerate(train.ids.tolist())}
+    for path in paths:
+        saved = np.load(path)
+        rows = [order.get(record, -1) for record in saved["ids"].tolist()]
+        if min(rows) < 0 or not np.array_equal(train.X[rows], saved["X"]) or not np.array_equal(train.y[rows], saved["y"]):
+            raise RuntimeError(f"{path} does not come from {package.root}; run: python -m fedids.data.partition")
+
+
 def write_table(rows: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:

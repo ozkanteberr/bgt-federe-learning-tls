@@ -9,7 +9,7 @@ from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord
 from flwr.common.logger import log
 from flwr.serverapp import Grid, ServerApp
 
-from fedids.config import runtime_path
+from fedids.config import load_config, runtime_path
 from fedids.data.dataset import DataPackage, Split
 from fedids.fl.strategies import build_strategy
 from fedids.model import build_mlp, hidden_layers
@@ -50,6 +50,11 @@ def run_directory(run_config: dict, seed: int) -> Path:
     return runtime_path(str(run_config["output-dir"])) / str(run_config["experiment"]) / str(run_config["run-name"]) / f"seed_{seed}"
 
 
+def package_directory(run_config: dict) -> Path:
+    """An empty package-dir means the data package named in config/common.yaml, which travels with the app."""
+    return runtime_path(str(run_config["package-dir"]) or load_config()["data_package"])
+
+
 def write_csv(rows: list[dict], path: Path) -> None:
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -77,7 +82,7 @@ def save_outputs(out_dir: Path, summary: dict, evaluator: CentralEvaluator, stra
 @app.main()
 def main(grid: Grid, context: Context) -> None:
     run = context.run_config
-    package = DataPackage.open(runtime_path(str(run["package-dir"])))
+    package = DataPackage.open(package_directory(run))
     package.verify_integrity(("val", "test"))  # the training split is never mounted on the server
     federated = package.config["federated"]
     seed = int(run["seed"])

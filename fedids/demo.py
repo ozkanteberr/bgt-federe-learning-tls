@@ -12,6 +12,7 @@ import time
 
 from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
+from fedids.data.partition import require_partitions
 from fedids.runner import FLWR, Run, Stack, run_config_string, stage_app
 from fedids.security import tls_evidence
 from fedids.security.auth_suite import ACTIVATION_REFUSED, evidence_line
@@ -44,6 +45,7 @@ class Demo:
         return result.stdout + result.stderr
 
     def start(self) -> None:
+        require_partitions(self.package, project_path("processed_dir"), self.args.seed, self.stack.run.scheme)
         compose = "docker compose -f docker/compose.yml --env-file docker/tls.env"
         self.step("Clean start: SuperLink with TLS (own CA) and SuperNode authentication on",
                   f"{compose} up -d superlink")

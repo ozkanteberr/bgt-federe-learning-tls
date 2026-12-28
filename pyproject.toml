@@ -41,5 +41,5 @@ local-epochs = 0
 partition-scheme = "iid"
 aggregation = "fedavg"
 clip-norm = 0.0
-package-dir = "data/raw/FL_TLS_Ortak_Veri_v1"
+package-dir = ""
 output-dir = "results"

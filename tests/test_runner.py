@@ -1,7 +1,13 @@
 import tomllib
 from types import SimpleNamespace
 
-from fedids.runner import Run, Stack, experiment_plan, run_config_string, stage_app
+import pytest
+import yaml
+
+import fedids.fl.server_app as server_app
+import fedids.runner as runner_module
+from fedids.config import PROJECT_ROOT, load_config
+from fedids.runner import Run, Stack, experiment_plan, package_mounts, run_config_string, stage_app
 
 
 def fake_package(rates: list[float]) -> SimpleNamespace:
@@ -45,3 +51,22 @@ def test_superlink_log_returns_only_the_lines_after_the_mark_in_time_order(monke
     streams.stderr += "T4 new refusal\n"
     assert stack.superlink_log(mark).splitlines() == ["T4 new refusal", "T5 activate-node 412"]
     assert len(stack.superlink_log().splitlines()) == 5
+
+
+def test_compose_mounts_the_configured_package(synthetic_package, monkeypatch):
+    monkeypatch.setattr(runner_module, "PROJECT_ROOT", synthetic_package.root.parent)
+    assert package_mounts(synthetic_package.root) == {
+        "DATA_PACKAGE": synthetic_package.root.name, "VAL_FILE": "data/val.csv", "TEST_FILE": "data/test.csv"}
+    with pytest.raises(SystemExit, match="inside the project folder"):
+        package_mounts(synthetic_package.root.parent.parent / "elsewhere")
+
+
+def test_server_app_and_compose_follow_common_yaml(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    default = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["flwr"]["app"]["config"]
+    assert server_app.package_directory(default) == tmp_path / load_config()["data_package"]
+    monkeypatch.setattr(server_app, "load_config", lambda: {"data_package": "data/raw/other"})
+    assert server_app.package_directory(default) == tmp_path / "data/raw/other"
+    volumes = yaml.safe_load((PROJECT_ROOT / "docker" / "compose.yml").read_text(encoding="utf-8"))["services"]["superlink"]["volumes"]
+    package_volumes = [v for v in volumes if "data/raw" in v]
+    assert len(package_volumes) == 3 and all(v.count("${DATA_PACKAGE:-") == 2 for v in package_volumes)

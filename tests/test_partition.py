@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from fedids.data.partition import class_counts, client_file, partition, write_partitions
+from fedids.data.partition import class_counts, client_file, partition, require_partitions, write_partitions
 
 
 @pytest.mark.parametrize("scheme", ["iid", "noniid"])
@@ -47,3 +47,18 @@ def test_write_partitions_saves_client_files_and_table_rows(synthetic_package, t
     assert int(saved["y"].sum()) == 4
     assert int(saved["positive_class"]) == 1
     assert {r["normal_ratio"] for r in rows if r["scheme"] == "noniid"} == {0.2, 0.4, 0.6, 0.8}
+
+
+def test_run_is_stopped_when_client_files_belong_to_another_package(synthetic_package, tmp_path):
+    out = tmp_path / "processed"
+    with pytest.raises(RuntimeError, match="Missing client file"):
+        require_partitions(synthetic_package, out, 42, "iid")
+    write_partitions(synthetic_package, out, 42)
+    require_partitions(synthetic_package, out, 42, "iid")
+
+    path = client_file(out, 42, "iid", 1)
+    saved = dict(np.load(path))
+    saved["X"] = saved["X"] + 1
+    np.savez(path, **saved)
+    with pytest.raises(RuntimeError, match="does not come from"):
+        require_partitions(synthetic_package, out, 42, "iid")

@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fedids.config import PROJECT_ROOT, project_path
-from fedids.data.dataset import DataPackage
+from fedids.data.dataset import CONFIG_FILE, DataPackage
+from fedids.data.partition import require_partitions
 from fedids.security.pcap_report import summarize
 
 COMPOSE = ["docker", "compose", "-f", str(PROJECT_ROOT / "docker" / "compose.yml")]
@@ -36,6 +37,16 @@ class Run:
     @property
     def env_file(self) -> Path:
         return PROJECT_ROOT / "docker" / ("tls.env" if self.secure else "insecure.env")
+
+
+def package_mounts(root: Path | None = None) -> dict[str, str]:
+    """Tells docker/compose.yml which data package the server gets; the only place to change it is config/common.yaml."""
+    root = root or project_path("data_package")
+    if not root.is_relative_to(PROJECT_ROOT):
+        raise SystemExit(f"The data package must be inside the project folder, but data_package is {root}")
+    files = DataPackage.open(root).config["dataset"]["files"] if (root / CONFIG_FILE).exists() else {}
+    return {"DATA_PACKAGE": root.relative_to(PROJECT_ROOT).as_posix(),
+            "VAL_FILE": files.get("val", "veri/val.csv"), "TEST_FILE": files.get("test", "veri/test.csv")}
 
 
 def flip_name(rate: float) -> str:
@@ -66,7 +77,7 @@ class Stack:
     def __init__(self, run: Run, client_ids: list[int], malicious_id: int, log) -> None:
         self.run, self.client_ids, self.log = run, client_ids, log
         self.node_ids: dict[int, int] = {}
-        self.env = {**os.environ, "FLWR_HOME": str(PROJECT_ROOT / ".flwr"), "PYTHONUTF8": "1",
+        self.env = {**os.environ, "FLWR_HOME": str(PROJECT_ROOT / ".flwr"), "PYTHONUTF8": "1", **package_mounts(),
                     f"POISON_RATE_{malicious_id}": str(run.poison_rate), f"ATTACK_SCALE_{malicious_id}": str(run.attack_scale)}
         self.compose = COMPOSE + ["--env-file", str(run.env_file)] + ALL_PROFILES
 
@@ -191,6 +202,7 @@ def execute(run: Run, seed: int, package: DataPackage, args: argparse.Namespace)
     if metrics.exists() and not args.force:
         print(f"skip  {run.experiment}/{run.name}/seed_{seed} (already done)")
         return True
+    require_partitions(package, project_path("processed_dir"), seed, run.scheme)
     out_dir.mkdir(parents=True, exist_ok=True)
     log_file = out_dir / "runner.log"
     log_file.write_text("", encoding="utf-8")

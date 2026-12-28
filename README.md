@@ -33,7 +33,7 @@ py -3.12 -m venv .venv
 
 ### 1. Veri paketi
 
-Hocanın paketi `data/raw/FL_TLS_Ortak_Veri_v1/` altına konur (değiştirilmez, repoda yoktur). Başka bir paket kullanılacaksa `config/common.yaml` içindeki `data_package` yolu değiştirilir. Özellik listesi, ölçekleme parametreleri, istemci numaraları, Non-IID oranları, zehirleme oranları ve seed'ler **yalnızca** paketteki `ortak_yapilandirma.json` dosyasından okunur; kodda veri setine özgü sabit yoktur.
+Hocanın paketi `data/raw/FL_TLS_Ortak_Veri_v1/` altına konur (değiştirilmez, repoda yoktur). Başka bir paket proje klasörünün içine konur ve `config/common.yaml` içindeki `data_package` yolu değiştirilir; istemci dosyaları, SuperLink'in val/test dosyaları ve merkezi eğitim bu yolu izler. Ardından aşağıdaki bölüştürme komutu yeniden çalıştırılır (unutulursa eğitim başlamadan hata verir) ve eski sonuçların atlanmaması için `results_dir` de değiştirilir ya da `--force` kullanılır. Özellik listesi, ölçekleme parametreleri, istemci numaraları, Non-IID oranları, zehirleme oranları ve seed'ler **yalnızca** paketteki `ortak_yapilandirma.json` dosyasından okunur; kodda veri setine özgü sabit yoktur.
 
 ```powershell
 .venv\Scripts\python -m fedids.data.partition

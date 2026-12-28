@@ -22,9 +22,9 @@ services:
       - ../${SERVER_CERT_DIR:-certificates}/server.pem:/app/certificates/server.pem:ro
       - ../${SERVER_CERT_DIR:-certificates}/server.key:/app/certificates/server.key:ro
       - ../keys/admin.token:/app/keys/admin.token:ro
-      - ../data/raw/FL_TLS_Ortak_Veri_v1/ortak_yapilandirma.json:/app/data/raw/FL_TLS_Ortak_Veri_v1/ortak_yapilandirma.json:ro
-      - ../data/raw/FL_TLS_Ortak_Veri_v1/veri/val.csv:/app/data/raw/FL_TLS_Ortak_Veri_v1/veri/val.csv:ro
-      - ../data/raw/FL_TLS_Ortak_Veri_v1/veri/test.csv:/app/data/raw/FL_TLS_Ortak_Veri_v1/veri/test.csv:ro
+      - ../${DATA_PACKAGE:-data/raw/FL_TLS_Ortak_Veri_v1}/ortak_yapilandirma.json:/app/${DATA_PACKAGE:-data/raw/FL_TLS_Ortak_Veri_v1}/ortak_yapilandirma.json:ro
+      - ../${DATA_PACKAGE:-data/raw/FL_TLS_Ortak_Veri_v1}/${VAL_FILE:-veri/val.csv}:/app/${DATA_PACKAGE:-data/raw/FL_TLS_Ortak_Veri_v1}/${VAL_FILE:-veri/val.csv}:ro
+      - ../${DATA_PACKAGE:-data/raw/FL_TLS_Ortak_Veri_v1}/${TEST_FILE:-veri/test.csv}:/app/${DATA_PACKAGE:-data/raw/FL_TLS_Ortak_Veri_v1}/${TEST_FILE:-veri/test.csv}:ro
       - ../results:/app/results
       - superlink-state:/app/state
 
