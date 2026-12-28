@@ -10,8 +10,9 @@ from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
-from fedids.config import PROJECT_ROOT
+from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
+from fedids.data.partition import require_partitions
 from fedids.runner import FLWR, Run, Stack, run_config_string, stage_app, wait_for_metrics
 from fedids.security import tls_evidence
 from fedids.security.auth_suite import ANSI, evidence_line

@@ -1,9 +1,11 @@
 import threading
+from types import SimpleNamespace
 
 import pytest
 import torch
 from fastapi.testclient import TestClient
 
+from fedids.data.partition import write_partitions
 from fedids.model import build_mlp
 from fedids.panel import controller as controller_module
 from fedids.panel import server
@@ -114,3 +116,18 @@ def test_finished_run_is_read_from_its_history_file(tmp_path):
     path = tmp_path / "history.csv"
     path.write_text("round,val_f1,test_loss,test_f1,test_tn,test_fp,test_fn,test_tp\n0,0.1,0.7,0.6,0,5,1,4\n1,0.9,0.1,0.95,5,0,1,4\n", encoding="utf-8")
     assert read_history(path)[-1] == {"round": 1, "test_f1": 0.95, "test_loss": 0.1, "tn": 5, "fp": 0, "fn": 1, "tp": 4}
+
+
+def test_training_runs_from_the_button_to_the_result(panel, synthetic_package, tmp_path, monkeypatch):
+    controller, _ = panel
+    write_partitions(synthetic_package, tmp_path / "processed", TRAINING["seed"])
+    monkeypatch.setattr(controller_module, "project_path", lambda key: tmp_path / "processed")
+    monkeypatch.setattr(controller, "refresh_nodes", lambda: controller.nodes.update({i: "online" for i in controller.client_ids}))
+    monkeypatch.setattr(controller_module, "stage_app", lambda: tmp_path)
+    monkeypatch.setattr(controller_module, "wait_for_metrics", lambda *args, **kwargs: True)
+    monkeypatch.setattr(controller_module, "read_history", lambda path: [{"round": 3}])
+    process = SimpleNamespace(stdout=["INFO : started run 77\n", "INFO : round 1  val_f1=0.9 test_f1=0.9 test_loss=0.1\n"], wait=lambda: 0)
+    monkeypatch.setattr(controller_module.subprocess, "Popen", lambda *args, **kwargs: process)
+    controller.train(**TRAINING)
+    assert controller.training["status"] == "done" and controller.training["rounds"] == [{"round": 3}]
+    assert controller.run_id == "77"
