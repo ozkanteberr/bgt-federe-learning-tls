@@ -14,7 +14,7 @@ from fedids.config import PROJECT_ROOT
 from fedids.data.dataset import DataPackage
 from fedids.runner import FLWR, Run, Stack, run_config_string, stage_app, wait_for_metrics
 from fedids.security import tls_evidence
-from fedids.security.auth_suite import ANSI, SUPERLINK, evidence_line
+from fedids.security.auth_suite import ANSI, evidence_line
 from fedids.security.node_keys import unregistered_node
 
 OUTPUT_DIR = "results/_demo"
@@ -138,11 +138,6 @@ class Controller:
         self.nodes = {i: "off" for i in self.client_ids}
         self.stack.node_ids = {}
 
-    def server_log(self, skip: int = 0) -> list[str]:
-        """Lines of the server log after the first `skip`; counted, because the Docker clock can drift from this computer's."""
-        logs = self.stack.sh(["docker", "logs", SUPERLINK], check=False)
-        return (logs.stdout + logs.stderr).splitlines()[skip:]
-
     def _stop_nodes(self, client_ids: list[int]) -> None:
         """Lets SuperNodes sign off. The server refuses to activate a node again while it still counts it as online."""
         self.stack.sh(self.stack.compose + ["stop"] + [f"supernode-{i}" for i in client_ids])
@@ -257,9 +252,9 @@ class Controller:
             (f"KABUL {row['tls_version']} {row['cipher_suite']}" if row["accepted"] else f"RET {row['error']}") for row in rows])
 
     def test_unregistered(self) -> None:
-        seen, outsider = len(self.server_log()), unregistered_node(self.client_ids)
+        mark, outsider = self.stack.superlink_mark(), unregistered_node(self.client_ids)
         line = evidence_line(self.intruder(f"keys/node_{outsider}"), ("Failed to activate", "code: 2004"))
-        server = evidence_line("\n".join(self.server_log(seen)), (UNKNOWN_KEY,))
+        server = evidence_line(self.stack.superlink_log(mark), (UNKNOWN_KEY,))
         self.record("unregistered", bool(line and server), [f"İstemci: {line}", f"Sunucu: {server[server.find(UNKNOWN_KEY):]}"])
 
     def test_self_register(self) -> None:

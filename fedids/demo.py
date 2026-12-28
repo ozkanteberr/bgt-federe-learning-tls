@@ -14,7 +14,7 @@ from fedids.config import PROJECT_ROOT, project_path
 from fedids.data.dataset import DataPackage
 from fedids.runner import FLWR, Run, Stack, run_config_string, stage_app
 from fedids.security import tls_evidence
-from fedids.security.auth_suite import evidence_line
+from fedids.security.auth_suite import ACTIVATION_REFUSED, evidence_line
 from fedids.security.node_keys import unregistered_node
 from fedids.security.pcap_annotate import convert
 from fedids.security.pcap_report import summarize
@@ -98,10 +98,10 @@ class Demo:
         outsider = unregistered_node(self.client_ids)
         self.step(f"Negative: node_{outsider} has a key pair but its public key was never registered",
                   "docker compose ... --profile negative run --rm intruder")
+        mark = self.stack.superlink_mark()
         line = evidence_line(self.intruder(f"keys/node_{outsider}"), ("Failed to activate", "code: 2004"))
         print(f"    SuperNode: {line}")
-        logs = self.stack.sh(["docker", "logs", "--since", "60s", "fedids-superlink-1"], check=False)
-        print(f"    SuperLink: {evidence_line(logs.stdout + logs.stderr, ('ApiError:2004', 'activate-node HTTP/1.1\" 412'))[:160]}")
+        print(f"    SuperLink: {evidence_line(self.stack.superlink_log(mark), ACTIVATION_REFUSED)[:160]}")
 
         self.step(f"Negative: node_{outsider} tries to register itself without the administrator token",
                   "docker compose ... --profile negative run --rm intruder python -m fedids.security.admin_probe")

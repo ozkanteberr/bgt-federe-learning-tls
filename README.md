@@ -159,8 +159,8 @@ Aynı seed, aynı istemci bölüşümünü, başlangıç ağırlıklarını (E1 
 ```
 
 Sonuçlar `evidence/auth/` altına yazılır:
-- `suite.json`: her test için beklenen, gözlenen hata satırı ve `server_evidence` (SuperLink günlüğündeki karşılığı);
-- test başına `.log`: istemci çıktısı ve aynı zaman aralığının SuperLink günlüğü;
+- `suite.json`: her test için beklenen, gözlenen hata satırı ve `server_evidence` (SuperLink günlüğündeki karşılığı; sunucunun reddettiği testlerde boşsa test başarısız sayılır);
+- test başına `.log`: istemci çıktısı ve test başladıktan sonra SuperLink günlüğüne eklenen satırlar;
 - `registered_nodes_superlink.log`, `supernode_list.json`, `forged_requests.json`, `management_requests.json`.
 
 TLS kanıtları `evidence/tls/` altındadır: `tls_report.json` (sertifika alanları, SAN, parmak izi, el sıkışması sonuçları), `openssl x509 -text` dökümleri ve `openssl_verify.txt`. Bunlar yalnızca açık sertifikalardır.

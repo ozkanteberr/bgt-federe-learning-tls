@@ -1,7 +1,7 @@
 import tomllib
 from types import SimpleNamespace
 
-from fedids.runner import Run, experiment_plan, run_config_string, stage_app
+from fedids.runner import Run, Stack, experiment_plan, run_config_string, stage_app
 
 
 def fake_package(rates: list[float]) -> SimpleNamespace:
@@ -34,3 +34,14 @@ def test_staged_app_holds_the_code_but_no_data_or_keys(tmp_path):
     assert {p.name for p in staged.iterdir()} == {"pyproject.toml", "fedids", "config"}
     assert (staged / "fedids" / "fl" / "server_app.py").is_file()
     assert not list(staged.rglob("*.csv")) and not list(staged.rglob("*.key")) and not list(staged.rglob("*.pem"))
+
+
+def test_superlink_log_returns_only_the_lines_after_the_mark_in_time_order(monkeypatch):
+    streams = SimpleNamespace(stdout="T1 start\nT3 request 200\n", stderr="T2 old refusal\n")
+    stack = Stack(Run("DEMO", "x"), [1, 2, 3, 4], 1, print)
+    monkeypatch.setattr(stack, "sh", lambda args, check=True: streams)
+    mark = stack.superlink_mark()
+    streams.stdout += "T5 activate-node 412\n"
+    streams.stderr += "T4 new refusal\n"
+    assert stack.superlink_log(mark).splitlines() == ["T4 new refusal", "T5 activate-node 412"]
+    assert len(stack.superlink_log().splitlines()) == 5

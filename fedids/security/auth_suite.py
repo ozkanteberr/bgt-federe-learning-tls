@@ -3,7 +3,6 @@ import json
 import re
 import subprocess
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 from fedids.config import PROJECT_ROOT, project_path
@@ -13,8 +12,7 @@ from fedids.security import auth_probe, tls_evidence
 from fedids.security.node_keys import unregistered_node, write_node_keypair
 
 KEYS = PROJECT_ROOT / "keys"
-SUPERLINK = "fedids-superlink-1"
-AUTH_REJECTED = ("401", "Unauthenticated", "unauthenticated", "Invalid", "denied", "not found", "Error")
+ACTIVATION_REFUSED = ("ApiError:2004", 'activate-node HTTP/1.1" 412')
 TLS_REJECTED = ("certificate", "handshake", "SSL", "TLS")
 CLIENT_SIDE_REFUSAL = ("(empty) The SuperLink logs nothing here, and that is expected: server authentication is decided by the "
                        "client. The SuperNode receives the certificate inside the encrypted TLS 1.3 handshake, fails to verify it "
@@ -31,10 +29,6 @@ def evidence_line(output: str, markers: tuple[str, ...]) -> str:
     return ""
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-
-
 class Suite:
     """Runs the positive and negative SuperNode authentication and TLS checks against a fresh deployment."""
 
@@ -46,12 +40,12 @@ class Suite:
     def note(self, text: str) -> None:
         print(text.rstrip())
 
-    def superlink_log(self, since: str) -> str:
-        logs = self.stack.sh(["docker", "logs", "--timestamps", "--since", since, SUPERLINK], check=False)
-        return ANSI.sub("", logs.stdout + logs.stderr)
+    def superlink_log(self, mark: list[int] | None = None) -> str:
+        return ANSI.sub("", self.stack.superlink_log(mark))
 
     def record(self, kind: str, name: str, expected: str, passed: bool, observed: str,
                client_log: str = "", server_log: str = "", server_markers: tuple[str, ...] = ()) -> None:
+        """A refusal by the server passes only if the server's own log shows it as well."""
         if client_log or server_log:
             text = f"=== client side (SuperNode / probe output) ===\n{ANSI.sub('', client_log)}\n"
             server_text = server_log if server_log.strip() else (CLIENT_SIDE_REFUSAL if kind == "tls" else "(empty)")
@@ -60,6 +54,8 @@ class Suite:
         row = {"kind": kind, "test": name, "expected": expected, "observed": observed, "passed": bool(passed)}
         if server_markers:
             row["server_evidence"] = evidence_line(server_log, server_markers)
+            if kind == "negative":
+                row["passed"] = passed = bool(passed and row["server_evidence"])
         self.results.append(row)
         print(f"{'PASS' if passed else 'FAIL'}  {kind:<8} {name:<32} {observed}", flush=True)
 
@@ -84,7 +80,7 @@ class Suite:
     def positive(self) -> None:
         listed = self.stack.list_nodes() or []
         (self.out_dir / "supernode_list.json").write_text(json.dumps(listed, indent=2), encoding="utf-8")
-        server_log = self.superlink_log("2000-01-01T00:00:00Z")
+        server_log = self.superlink_log()
         (self.out_dir / "registered_nodes_superlink.log").write_text(server_log, encoding="utf-8")
         activations = [line for line in server_log.splitlines() if "/v1/fleet/activate-node HTTP/1.1\" 200" in line]
         status = self.node_status()
@@ -112,12 +108,12 @@ class Suite:
             print(f"{'PASS' if row['passed'] else 'FAIL'}  tls      python_client_{row['check']:<20} {seen}", flush=True)
 
     def refused_supernode(self, name: str, key: str, expected: str, partition: int | None = None) -> None:
-        since = utc_now()
+        mark = self.stack.superlink_mark()
         result = self.intruder(key, {"INTRUDER_PARTITION": str(partition or self.client_ids[0])})
         output = result.stdout + result.stderr
         line = evidence_line(output, ("Failed to activate", "code: 2004"))
         self.record("negative", name, expected, result.returncode != 0 and bool(line),
-                    f"exit {result.returncode}: {line}", output, self.superlink_log(since), AUTH_REJECTED)
+                    f"exit {result.returncode}: {line}", output, self.superlink_log(mark), ACTIVATION_REFUSED)
 
     def unregistered(self) -> None:
         outsider = unregistered_node(self.client_ids)
@@ -128,7 +124,7 @@ class Suite:
         """An outsider on the client network tries to add its own key, then to join with it."""
         outsider = unregistered_node(self.client_ids)
         victim = self.stack.node_ids[self.client_ids[0]]
-        since = utc_now()
+        mark = self.stack.superlink_mark()
         self.stack.env["INTRUDER_KEY"] = f"keys/node_{outsider}"
         probe = self.stack.sh(self.stack.compose + [
             "run", "--rm", "intruder", "python", "-m", "fedids.security.admin_probe", "--victim", str(victim)], check=False, timeout=120)
@@ -141,7 +137,7 @@ class Suite:
                     "without the administrator token no key can be registered, no client removed and no run started",
                     bool(rows) and all(r["passed"] for r in rows) and untouched,
                     f"{summary}; registered nodes still {len(status)}, all online: {untouched}",
-                    probe.stdout + probe.stderr, self.superlink_log(since), ("register-node HTTP/1.1\" 401",))
+                    probe.stdout + probe.stderr, self.superlink_log(mark), ('register-node HTTP/1.1" 401',))
         self.refused_supernode(f"unapproved_node_{outsider}_after_self_registration", f"keys/node_{outsider}",
                                "the outsider is still refused after trying to register itself")
 
@@ -153,7 +149,7 @@ class Suite:
         self.refused_supernode(f"wrong_private_key_node_{owner}", f"keys/wrong/node_{owner}",
                                f"a SuperNode configured as client {owner} but holding a different private key is refused", owner)
 
-        since = utc_now()
+        mark = self.stack.superlink_mark()
         probes = auth_probe.run("https://localhost:8000", PROJECT_ROOT / "certificates" / "ca.crt",
                                 KEYS / f"node_{owner}", wrong_dir / f"node_{owner}", self.stack.node_ids[owner])
         (self.out_dir / "forged_requests.json").write_text(json.dumps(probes, indent=2), encoding="utf-8")
@@ -161,12 +157,12 @@ class Suite:
         details = "\n".join(f"{p['probe']}: HTTP {p['status']} {p['detail']}" for p in probes)
         self.record("negative", "wrong_private_key_forged_requests",
                     f"Fleet API requests for node_{owner} that are not signed with its registered key get HTTP 401",
-                    all(p["passed"] for p in probes), summary, details, self.superlink_log(since), ("401",))
+                    all(p["passed"] for p in probes), summary, details, self.superlink_log(mark), ('send-node-heartbeat HTTP/1.1" 401',))
 
     def revoked(self) -> None:
         revoked_id = self.client_ids[-1]
         node_id = self.stack.node_ids[revoked_id]
-        since = utc_now()
+        mark = self.stack.superlink_mark()
         self.stack.sh([FLWR, "supernode", "unregister", str(node_id), "tls"])
         exit_code, first_log = self.container_exit(f"supernode-{revoked_id}")
         self.stack.sh(self.stack.compose + ["up", "-d", "--force-recreate", f"supernode-{revoked_id}"])
@@ -179,19 +175,19 @@ class Suite:
                     f"running node exit {exit_code}, status {self.node_status().get(node_id)}; restart exit {restart_code}: {refusal}; "
                     f"re-register: {reason}",
                     f"--- after unregister ---\n{first_log}\n--- restart ---\n{restart_log}\n--- re-register ---\n{reregister.stdout}",
-                    self.superlink_log(since), AUTH_REJECTED)
+                    self.superlink_log(mark), ACTIVATION_REFUSED)
 
     def bad_server_certificate(self, cert_dir: str, name: str, marker: str) -> None:
         self.stack.env.update({"SERVER_CERT_DIR": cert_dir, "INTRUDER_PARTITION": str(self.client_ids[0])})
         self.stack.sh(self.stack.compose + ["up", "-d", "--force-recreate", "superlink"])
         time.sleep(5)
-        since = utc_now()
+        mark = self.stack.superlink_mark()
         result = self.intruder(f"keys/node_{self.client_ids[0]}")
         output = result.stdout + result.stderr
         line = evidence_line(output, (marker,))
         self.record("tls", name, f"registered node refuses the server ({marker})",
                     result.returncode != 0 and bool(line), f"exit {result.returncode}: {line}", output,
-                    self.superlink_log(since), TLS_REJECTED)
+                    self.superlink_log(mark), TLS_REJECTED)
 
     def run(self) -> list[dict]:
         try:

@@ -14,6 +14,7 @@ from fedids.security.pcap_report import summarize
 
 COMPOSE = ["docker", "compose", "-f", str(PROJECT_ROOT / "docker" / "compose.yml")]
 ALL_PROFILES = ["--profile", "capture", "--profile", "negative"]
+SUPERLINK = "fedids-superlink-1"
 FLWR = str(Path(sys.executable).with_name("flwr"))
 APP_FOLDER = PROJECT_ROOT / ".flwr" / "app"
 
@@ -133,6 +134,23 @@ class Stack:
                          check=False, timeout=timeout)
         self.log(result.stdout + result.stderr)
         return time.perf_counter() - started
+
+    def superlink_streams(self) -> list[list[str]]:
+        logs = self.sh(["docker", "logs", "--timestamps", SUPERLINK], check=False)
+        return [logs.stdout.splitlines(), logs.stderr.splitlines()]
+
+    def superlink_mark(self) -> list[int]:
+        """How many lines each stream of the SuperLink log has now; pass it to superlink_log to get only what follows."""
+        return [len(stream) for stream in self.superlink_streams()]
+
+    def superlink_log(self, mark: list[int] | None = None) -> str:
+        """The SuperLink log after `mark`, oldest line first.
+
+        New lines are counted instead of selected with `docker logs --since`, because the clock of the Docker machine can
+        run several seconds behind this computer's and a short test then loses all of its lines.
+        """
+        lines = [line for stream, seen in zip(self.superlink_streams(), mark or [0, 0]) for line in stream[seen:]]
+        return "\n".join(sorted(lines, key=lambda line: line.split(" ", 1)[0]))
 
     def save_logs(self, path: Path) -> None:
         path.write_text(self.sh(self.compose + ["logs", "--no-color", "--timestamps"], check=False).stdout, encoding="utf-8")
