@@ -11,6 +11,7 @@ from flwr.serverapp import Grid, ServerApp
 
 from fedids.config import load_config, runtime_path
 from fedids.data.dataset import DataPackage, Split
+from fedids.data.partition import class_counts
 from fedids.fl.strategies import build_strategy
 from fedids.model import build_mlp, hidden_layers
 from fedids.plots import plot_confusion_matrix, plot_curves
@@ -97,7 +98,8 @@ def main(grid: Grid, context: Context) -> None:
 
     evaluator = CentralEvaluator(model, package.load("val"), package.load("test"), package.positive_class,
                                  checkpoint_dir=out_dir / "rounds")
-    strategy = build_strategy(str(run["aggregation"]), float(run["clip-norm"]), len(package.client_ids))
+    strategy = build_strategy(str(run["aggregation"]), float(run["clip-norm"]), len(package.client_ids),
+                              agreed_examples={c: sum(n) for c, n in class_counts(package, str(run["partition-scheme"])).items()})
     training_settings = {"learning-rate": float(federated["learning_rate"]),
                          "batch-size": int(federated["batch_size"]),
                          "local-epochs": int(run["local-epochs"]) or int(federated["local_epochs"])}

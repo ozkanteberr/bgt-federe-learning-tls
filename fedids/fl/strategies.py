@@ -24,16 +24,27 @@ def clip_update(local: Weights, global_weights: Weights, max_norm: float) -> Wei
     return {k: global_weights[k] + factor * (local[k] - global_weights[k]) for k in global_weights}
 
 
-def is_finite(msg: Message) -> bool:
-    values = [*to_numpy(msg.content["arrays"]).values(), float(msg.content["metrics"]["num-examples"])]
-    return all(bool(np.isfinite(value).all()) for value in values)
+def rejection_reason(msg: Message, agreed_examples: dict[int, int] | None) -> str | None:
+    """Why a client update must not be aggregated, or None. The example count is the client's weight in the average."""
+    if not all(bool(np.isfinite(value).all()) for value in to_numpy(msg.content["arrays"]).values()):
+        return "it holds NaN or infinite values"
+    count, client = float(msg.content["metrics"]["num-examples"]), int(msg.content["metrics"]["partition-id"])
+    if not (np.isfinite(count) and count > 0):
+        return f"it reports {count:g} training examples"
+    if agreed_examples is not None and count != agreed_examples.get(client):
+        return f"it reports {count:g} training examples, the shared partition table says {agreed_examples.get(client)}"
+    return None
 
 
 class UpdateNormTracking:
-    """Drops client updates with NaN or infinite values and records the L2 norm of the others before aggregation."""
+    """Drops unusable client updates and records the L2 norm of the others before aggregation.
 
-    def __init__(self, *args, **kwargs) -> None:
+    With `agreed_examples` (client id -> training records) an update must also report exactly that number of records.
+    """
+
+    def __init__(self, *args, agreed_examples: dict[int, int] | None = None, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        self.agreed_examples = agreed_examples
         self.global_weights: Weights = {}
         self.norm_log: list[dict] = []
 
@@ -42,14 +53,14 @@ class UpdateNormTracking:
         return super().configure_train(server_round, arrays, config, grid)
 
     def usable(self, server_round: int, replies: Iterable[Message]) -> list[Message]:
-        """One NaN is enough to turn the mean, the clipped mean and the median into NaN, so such an update is left out."""
+        """One NaN spoils the mean, the clipped mean and the median; a false example count buys weight in both means."""
         kept = []
         for msg in replies:
-            if msg.has_error() or is_finite(msg):
+            reason = None if msg.has_error() else rejection_reason(msg, self.agreed_examples)
+            if reason is None:
                 kept.append(msg)
             else:
-                log(WARNING, "round %d: update of client %d ignored, it holds NaN or infinite values",
-                    server_round, int(msg.content["metrics"]["partition-id"]))
+                log(WARNING, "round %d: update of client %d ignored, %s", server_round, int(msg.content["metrics"]["partition-id"]), reason)
         return kept
 
     def record_norms(self, server_round: int, replies: list[Message]) -> None:
@@ -99,9 +110,9 @@ class NormClippedFedAvg(UpdateNormTracking, FedAvg):
         return FedAvg.aggregate_train(self, server_round, replies)
 
 
-def build_strategy(aggregation: str, clip_norm: float, num_clients: int) -> UpdateNormTracking:
+def build_strategy(aggregation: str, clip_norm: float, num_clients: int, agreed_examples: dict[int, int] | None = None) -> UpdateNormTracking:
     common = dict(fraction_train=1.0, fraction_evaluate=0.0, min_train_nodes=num_clients,
-                  min_available_nodes=num_clients, weighted_by_key="num-examples")
+                  min_available_nodes=num_clients, weighted_by_key="num-examples", agreed_examples=agreed_examples)
     if aggregation == "fedavg":
         return TrackedFedAvg(**common)
     if aggregation == "median":

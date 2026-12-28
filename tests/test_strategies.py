@@ -93,3 +93,21 @@ def test_adaptive_clipping_caps_updates_at_the_round_median_norm():
     _, strategy = aggregate("clip", honest_and_malicious_replies(), clip_norm=0.0)
     norms = sorted(r["update_norm"] for r in strategy.norm_log)
     assert strategy.clip_log == [{"round": 1, "threshold": pytest.approx((norms[1] + norms[2]) / 2), "clipped": 1}]
+
+
+@pytest.mark.parametrize("aggregation", ["fedavg", "median", "clip"])
+@pytest.mark.parametrize("reported", [10_000_000, -29, 0, 9])
+def test_update_with_a_false_example_count_is_left_out(aggregation, reported):
+    strategy = build_strategy(aggregation, 0.0, num_clients=4, agreed_examples={1: 10, 2: 10, 3: 10, 4: 10})
+    strategy.global_weights = GLOBAL
+    honest = [FakeReply([1.0, 1.0], 0.0, client) for client in (1, 2, 3)]
+    arrays, _ = strategy.aggregate_train(1, honest + [FakeReply([-1.0, -1.0], 0.0, 4, num_examples=reported)])
+    np.testing.assert_allclose(arrays["w"].numpy(), [1.0, 1.0])
+    assert [r["partition_id"] for r in strategy.norm_log] == [1, 2, 3]
+
+
+def test_true_example_counts_are_accepted_even_when_clients_differ():
+    strategy = build_strategy("fedavg", 0.0, num_clients=2, agreed_examples={1: 30, 2: 10})
+    strategy.global_weights = GLOBAL
+    arrays, _ = strategy.aggregate_train(1, [FakeReply([1.0, 1.0], 0.0, 1, 30), FakeReply([5.0, 5.0], 0.0, 2, 10)])
+    np.testing.assert_allclose(arrays["w"].numpy(), [2.0, 2.0])
